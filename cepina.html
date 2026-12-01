@@ -1051,6 +1051,12 @@ function mergeData(parsed, srcTag) {
   for (const [d,v] of Object.entries(parsed.temp||{})) {
     tmpByDate[d]=v;
   }
+  // altezza neve: il dato live di ARPA (sensore 8009) aggiorna la serie storica (prima veniva ignorato
+  // e la neve restava ferma all'ultimo dato del file storico)
+  for (const [d,v] of Object.entries(parsed.snow||{})) {
+    if (v!=null && isFinite(v)) snowByDate[d]=v;
+  }
+  if (parsed.snow) { try { _sweCache=null; } catch(e){} }
 }
 
 // ════════════════════════════════════════════
