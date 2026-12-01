@@ -51,11 +51,17 @@ DATI = ROOT / 'dati'
 
 STATIONS = {
     'Cornalita': {'PP': 2278, 'T': 2270},
+    # Oga S.Colombano (Cepina, 2300 m): anche altezza neve HS. Il pluviometro non misura
+    # la neve: la precipitazione totale STIMATA e' in Cepina_precip_tot_stima.csv
+    # (scripts/cepina_ptot_storico.py, lanciato dopo questo script).
+    'Cepina': {'PP': 8010, 'T': 8008, 'HS': 8009},
 }
 START = date.fromisoformat(os.environ.get('ARPA_START', '2026-01-01'))
 REFRESH_DAYS = 10
 MIN_OBS = 120            # su 144 attese (10'): sotto, il totale del giorno resta vuoto
 FIELDS = ['data', 'precip_mm', 'intensita_max_mmh', 'tmin', 'tmax', 'tmean', 'n_obs_pp']
+HS_FIELDS = ['hs_cm', 'n_obs_hs']   # solo stazioni con sensore neve: media giornaliera HS (cm)
+MIN_OBS_HS = 12                     # misure HS minime nel giorno (passo 30'-60'): sotto, vuoto
 SOLAR = timezone(timedelta(hours=1))
 
 
@@ -165,6 +171,16 @@ def aggregate(pp, tt):
     return rows
 
 
+def aggregate_hs(hs):
+    """Media giornaliera dell'altezza neve (cm); -999 gia' scartati, negativi = rumore."""
+    days = {}
+    for d, _, v in hs:
+        if v >= 0:
+            days.setdefault(d, []).append(v)
+    return {d: {'hs_cm': f'{sum(v) / len(v):.1f}' if len(v) >= MIN_OBS_HS else '', 'n_obs_hs': len(v)}
+            for d, v in days.items()}
+
+
 def main():
     today = datetime.now(SOLAR).date()
     n_err = 0
@@ -187,22 +203,29 @@ def main():
         try:
             pp = fetch(sens['PP'], d0, d1, 'PP', today)
             tt = fetch(sens['T'], d0, d1, 'T', today) if sens.get('T') else []
+            hs = fetch(sens['HS'], d0, d1, 'HS', today) if sens.get('HS') else []
         except Exception as e:
             n_err += 1
             log(f'  {name}: Socrata non risponde ({e}) - file invariato')
             continue
         new = aggregate(pp, tt)
+        fields = FIELDS + (HS_FIELDS if sens.get('HS') else [])
+        if sens.get('HS'):
+            for d, h in aggregate_hs(hs).items():
+                new.setdefault(d, {'data': d, 'n_obs_pp': 0}).update(h)
         # un giorno gia' completo non viene sostituito da uno con meno misure
         for d, r in new.items():
             o = old.get(d)
-            if o and int(o.get('n_obs_pp') or 0) > int(r['n_obs_pp']):
+            if o and int(o.get('n_obs_pp') or 0) > int(r.get('n_obs_pp') or 0):
+                if r.get('hs_cm') and int(r.get('n_obs_hs') or 0) >= int(o.get('n_obs_hs') or 0):
+                    o.update({k: r[k] for k in HS_FIELDS})   # la neve si aggiorna comunque
                 continue
             old[d] = r
         with out.open('w', newline='', encoding='utf-8') as fh:
-            w = csv.DictWriter(fh, fieldnames=FIELDS, delimiter=';')
+            w = csv.DictWriter(fh, fieldnames=fields, delimiter=';')
             w.writeheader()
             for d in sorted(old):
-                w.writerow({f: old[d].get(f, '') for f in FIELDS})
+                w.writerow({f: old[d].get(f, '') for f in fields})
         tot = sum(float(r['precip_mm']) for r in new.values() if r['precip_mm'])
         log(f'  {name}: {len(new)} giorni aggiornati ({tot:.1f} mm), {len(old)} giorni nel file')
     return 1 if n_err == len(STATIONS) else 0
