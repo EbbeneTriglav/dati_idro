@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8"/>
+<title>Neve Alta Valtellina — confronto stazioni</title>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap');
+:root{--bg:#0b1120;--card:#151f30;--card2:#1a2840;--border:#1e3050;--accent:#4fc3f7;--text:#e3eaf8;--muted:#7a94b8;
+  --oga:#29a9e0;--valpola:#d9822b;--cancano:#3fa36b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+header{background:linear-gradient(135deg,#0a1628,#0d2344 50%,#1a3a5c);padding:14px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header h1{font-size:1.15rem;color:var(--accent)} header p{font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace;margin-top:2px}
+header a{color:var(--accent);font-size:12px;text-decoration:none;margin-left:10px}
+main{max-width:1200px;margin:0 auto;padding:18px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;display:grid;gap:10px;min-width:0}
+.card h2{font-size:.95rem;color:var(--accent)} .cap{font-size:11.5px;color:var(--muted);line-height:1.5}
+.ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+select,button{background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 9px;font:inherit;font-size:12px;cursor:pointer}
+.chart{position:relative;height:340px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:14px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{padding:5px 8px;border-bottom:1px solid var(--border);text-align:right;font-family:'IBM Plex Mono',monospace;white-space:nowrap}
+th{color:var(--muted);font-family:'IBM Plex Sans',sans-serif;font-weight:600;position:sticky;top:0;background:var(--card)}
+td:first-child,th:first-child{text-align:left}
+.tbl{overflow-x:auto;max-height:420px}
+.q{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:middle}
+.q.ok{background:var(--accent)} .q.inc{background:#8a9bb5;opacity:.45} .q.cur{background:var(--valpola)} .q.no{background:transparent;border:1px dashed #3a4a66}
+.find{background:var(--card2);border-left:3px solid var(--accent);padding:12px 14px;border-radius:6px;line-height:1.6;font-size:13px}
+.sig{color:#e3eaf8;font-weight:600} .ns{color:var(--muted)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>❄️ Neve in Alta Valtellina — confronto tra stazioni</h1>
+    <p>Oga S.Colombano 2300 m · Val Pola 2114 m · Cancano 1948 m · ARPA Lombardia (open data) · stagione = 1 set → 31 ago</p></div>
+  <div><a href="cepina.html">Oga</a><a href="valpola.html">Val Pola</a><a href="cancano.html">Cancano</a><a href="index.html">← mappa</a></div>
+</header>
+<main>
+  <div id="status" class="cap">Carico i dati…</div>
+  <div class="find" id="findings"></div>
+
+  <div class="card"><h2>Come cambia la neve, stagione per stagione</h2>
+    <div class="ctrl">Grandezza <select id="metric"></select>
+      <label><input type="checkbox" id="onlyComplete" checked> solo stagioni complete</label>
+      <button id="dl">⬇ CSV di tutte le stagioni</button></div>
+    <div class="chart"><canvas id="cMetric"></canvas></div>
+    <p class="cap" id="metricNote"></p>
+    <div class="tbl" id="trendTbl"></div>
+  </div>
+
+  <div class="g2">
+    <div class="card"><h2>Effetto della quota (media delle stagioni complete in comune)</h2>
+      <div class="chart" style="height:300px"><canvas id="cAlt"></canvas></div>
+      <p class="cap" id="altNote"></p></div>
+    <div class="card"><h2>Cosa spiega la fusione: temperatura di primavera</h2>
+      <div class="chart" style="height:300px"><canvas id="cScatter"></canvas></div>
+      <p class="cap">Ogni punto è una stagione completa: temperatura media marzo–maggio contro data in cui il manto ha rilasciato metà della sua acqua (stima). <span id="corrNote"></span></p></div>
+  </div>
+
+  <div class="card"><h2>Qualità dei dati per stagione</h2>
+    <p class="cap"><span class="q ok"></span> completa (usata per medie e trend) · <span class="q inc"></span> incompleta o con dati scartati · <span class="q cur"></span> in corso · <span class="q no"></span> nessun dato neve. Stagione completa = altezza neve misurata in almeno il 70% dei giorni nov→mag e stima della neve fresca per almeno metà di essi.</p>
+    <div class="tbl" id="qTbl"></div>
+    <p class="cap" id="qcList"></p>
+  </div>
+
+  <div class="card"><h2>Metodo e limiti</h2>
+    <p class="cap">Misure: altezza neve, temperatura, pluviometro (ARPA). <b>Stime</b>: neve fresca (crescite dell'altezza ≥ 3 cm con T ≤ 2 °C, valore minimo), sua acqua (densità Hedstrom &amp; Pomeroy), acqua nel manto (altezza × densità mensili dei rilievi CNM Bormio), fusione (bilancio a gradi-giorno, 4 mm/°C/giorno, rilascio quando il sensore vede suolo nudo). Dati guasti (pluviometro a 0 per ≥ 30 giorni con caldo, neve bloccata, neve a 0 in inverno con gelo o mentre una stazione più bassa ne ha ≥ 20 cm) considerati mancanti. Anni '90 senza stima neve dove il sensore era troppo rumoroso. Trend: Mann-Kendall e pendenza di Sen sulle sole stagioni complete; si dichiara un trend solo con p &lt; 0,05. Val Pola cambia campionamento nel 2011 (30' → 10'): la neve fresca di quella stazione può risentirne. File: <code>dati/neve_confronto.json</code> (<code>scripts/neve_confronto.py</code>, aggiornato dal workflow).</p></div>
+</main>
+<script>
+const BASE='https://raw.githubusercontent.com/EbbeneTriglav/dati_idro/main/dati/';
+const COL={oga:'#29a9e0',valpola:'#d9822b',cancano:'#3fa36b'};
+const DOY=i=>{const t=new Date(Date.UTC(2001,8,1)+i*864e5);return String(t.getUTCDate()).padStart(2,'0')+'/'+String(t.getUTCMonth()+1).padStart(2,'0');};
+const M={giorni_neve:['Giorni con neve al suolo (≥ 5 cm)','giorni'],durata_manto:['Durata del manto continuo','giorni'],
+  inizio_manto:['Inizio del manto continuo','data',1],fine_manto:['Fine del manto continuo','data',1],hs_max_cm:['Altezza neve massima','cm'],
+  acqua_max_manto_mm:['Acqua massima nel manto (stima)','mm'],data_meta_fusione:['Metà della fusione rilasciata entro il (stima)','data',1],
+  giorni_fusione:['Giorni dal massimo del manto alla fine (durata fusione)','giorni'],fusione_invernale_mm:['Fusione in pieno inverno dic–feb (stima)','mm'],
+  neve_fresca_cm:['Neve fresca della stagione (stima)','cm'],giorni_pioggia_su_neve:['Giorni di pioggia su neve (stima)','giorni'],
+  t_nov_apr:['Temperatura media nov–apr','°C'],t_mar_mag:['Temperatura media mar–mag','°C']};
+let D=null, charts={};
+const grid={color:'#1e3050'},tick={color:'#7a94b8'},leg={labels:{color:'#e3eaf8',boxWidth:12,usePointStyle:true}};
+const lab=s=>`${s}/${String(s+1).slice(2)}`;
+function fmt(v,k){ if(v==null) return '—'; return M[k]&&M[k][2]?DOY(Math.round(v)):(+v).toLocaleString('it-IT',{maximumFractionDigits:1}); }
+function draw(id,cfg){ charts[id]?.destroy(); charts[id]=new Chart(document.getElementById(id),cfg); }
+
+function render(){
+  const k=document.getElementById('metric').value, only=document.getElementById('onlyComplete').checked, isDate=!!M[k][2];
+  const cur=Math.max(...D.stazioni.flatMap(s=>s.stagioni.map(x=>x.stagione)));
+  const seasons=[...new Set(D.stazioni.flatMap(s=>s.stagioni.map(x=>x.stagione)))].filter(s=>s>=2000).sort((a,b)=>a-b);
+  const ds=D.stazioni.map(st=>{ const by=Object.fromEntries(st.stagioni.map(x=>[x.stagione,x]));
+    return {label:`${st.nome} (${st.quota} m)`,data:seasons.map(s=>{const x=by[s]; if(!x) return null; if(only&&!x.completa&&s!==cur) return null; return x[k];}),
+      borderColor:COL[st.id],backgroundColor:COL[st.id],borderWidth:2,pointRadius:seasons.map(s=>by[s]&&!by[s].completa?3:4),
+      pointStyle:seasons.map(s=>s===cur?'triangle':by[s]&&by[s].completa?'circle':'rectRot'),spanGaps:false,tension:0};});
+  draw('cMetric',{type:'line',data:{labels:seasons.map(s=>lab(s)+(s===cur?' (in corso)':'')),datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:leg,tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fmt(c.parsed.y,k)} ${isDate?'':M[k][1]}`}}},
+      scales:{x:{grid,ticks:{...tick,maxRotation:60,minRotation:45,font:{size:9}}},y:{grid,ticks:{...tick,callback:v=>isDate?DOY(v):v},title:{display:true,text:M[k][1],color:'#7a94b8'}}}}});
+  document.getElementById('metricNote').textContent=`${M[k][0]}. Cerchi = stagioni complete, rombi = incomplete (visibili togliendo la spunta), triangolo = stagione in corso (parziale).`;
+  document.getElementById('trendTbl').innerHTML='<table><tr><th>Stazione</th><th>stagioni complete</th><th>media</th><th>trend per decennio (Sen)</th><th>p (Mann-Kendall)</th><th>esito</th></tr>'+
+    D.stazioni.map(st=>{ const t=st.trend[k], v=st.stagioni.filter(x=>x.completa&&x[k]!=null).map(x=>x[k]);
+      const m=v.length?v.reduce((a,b)=>a+b,0)/v.length:null;
+      return `<tr><td><span class="dot" style="background:${COL[st.id]}"></span>${st.nome}</td><td>${v.length}</td><td>${fmt(m,k)}</td>`+
+        `<td>${t?(t.pendenza_decennio>0?'+':'')+t.pendenza_decennio.toLocaleString('it-IT')+' '+(isDate?'giorni':M[k][1]):'—'}</td><td>${t?t.p.toFixed(3):'—'}</td>`+
+        `<td class="${t&&t.significativo?'sig':'ns'}">${!t?'dati insufficienti':t.significativo?'trend significativo':'nessun trend significativo'}</td></tr>`;}).join('')+'</table>';
+  renderAlt(k);
+}
+function renderAlt(k){
+  // media sulle stagioni complete IN COMUNE a tutte le stazioni (confronto alla pari)
+  const sets=D.stazioni.map(st=>new Set(st.stagioni.filter(x=>x.completa&&x[k]!=null).map(x=>x.stagione)));
+  const common=[...sets[0]].filter(s=>sets.every(z=>z.has(s)));
+  const vals=D.stazioni.map(st=>{const v=st.stagioni.filter(x=>common.includes(x.stagione)).map(x=>x[k]); return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;});
+  draw('cAlt',{type:'bar',data:{labels:D.stazioni.map(s=>`${s.nome} ${s.quota} m`),datasets:[{label:M[k][0],data:vals,backgroundColor:D.stazioni.map(s=>COL[s.id]+'cc'),borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmt(c.parsed.y,k)+' '+(M[k][2]?'':M[k][1])}}},
+      scales:{x:{grid,ticks:tick},y:{grid,beginAtZero:!M[k][2],ticks:{...tick,callback:v=>M[k][2]?DOY(v):v},title:{display:true,text:M[k][1],color:'#7a94b8'}}}}});
+  document.getElementById('altNote').textContent = common.length ? `${M[k][0]}: media sulle ${common.length} stagioni complete comuni alle tre stazioni (${lab(Math.min(...common))} → ${lab(Math.max(...common))}).` : 'Nessuna stagione completa in comune per questa grandezza.';
+}
+function renderFixed(){
+  // dispersione T primavera vs metà fusione
+  draw('cScatter',{type:'scatter',data:{datasets:D.stazioni.map(st=>({label:st.nome,data:st.stagioni.filter(x=>x.completa&&x.t_mar_mag!=null&&x.data_meta_fusione!=null).map(x=>({x:x.t_mar_mag,y:x.data_meta_fusione,s:x.stagione})),
+    backgroundColor:COL[st.id]+'cc',borderColor:'#151f30',borderWidth:2,pointRadius:5}))},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:leg,tooltip:{callbacks:{label:c=>`${c.dataset.label} ${lab(c.raw.s)}: ${c.raw.x} °C, metà fusione ${DOY(c.raw.y)}`}}},
+      scales:{x:{grid,ticks:tick,title:{display:true,text:'T media mar–mag (°C)',color:'#7a94b8'}},y:{grid,ticks:{...tick,callback:v=>DOY(v)},title:{display:true,text:'data',color:'#7a94b8'}}}}});
+  document.getElementById('corrNote').textContent = 'Correlazione: '+D.stazioni.map(st=>{const c=st.correlazioni['data_meta_fusione~t_mar_mag']; return `${st.nome} ${c?'r = '+c.r.toLocaleString('it-IT')+' ('+c.n+' stagioni)':'—'}`;}).join(' · ')+'. r negativo = primavere più calde, fusione prima.';
+  // matrice qualità
+  const cur=Math.max(...D.stazioni.flatMap(s=>s.stagioni.map(x=>x.stagione)));
+  const seasons=[...new Set(D.stazioni.flatMap(s=>s.stagioni.map(x=>x.stagione)))].filter(s=>s>=1988).sort((a,b)=>b-a);
+  document.getElementById('qTbl').innerHTML='<table><tr><th>Stagione</th>'+D.stazioni.map(s=>`<th>${s.nome}</th>`).join('')+'</tr>'+
+    seasons.map(s=>'<tr><td>'+lab(s)+'</td>'+D.stazioni.map(st=>{const x=st.stagioni.find(z=>z.stagione===s);
+      const c=s===cur&&x?'cur':!x||x.giorni_neve==null?'no':x.completa?'ok':'inc';
+      return `<td style="text-align:center"><span class="q ${c}" title="${c==='ok'?'completa':c==='inc'?'incompleta':c==='cur'?'in corso':'nessun dato neve'}"></span></td>`;}).join('')+'</tr>').join('')+'</table>';
+  const qc=D.stazioni.flatMap(st=>st.qc.map(q=>`${st.nome}: ${q.dal} → ${q.al} (${q.giorni} gg) ${q.motivo}`));
+  document.getElementById('qcList').innerHTML = qc.length?'<b>Tratti scartati come guasto</b> (mancanti, non zero): '+qc.join(' · '):'Nessun tratto scartato come guasto.';
+}
+function findings(){
+  const T=(id,k)=>D.stazioni.find(s=>s.id===id).trend[k], f=(t,u,dt)=>t?`${t.pendenza_decennio>0?'+':''}${t.pendenza_decennio.toLocaleString('it-IT')} ${u}/decennio (p=${t.p.toFixed(3)})`:'—';
+  const sig=D.stazioni.flatMap(st=>Object.entries(st.trend).filter(([k,t])=>t&&t.significativo&&M[k]).map(([k,t])=>`<b>${st.nome}</b>: ${M[k][0].toLowerCase()} ${f(t,M[k][2]?'giorni':M[k][1])}`));
+  const ns=Object.keys(M).filter(k=>D.stazioni.every(st=>!st.trend[k]||!st.trend[k].significativo)).map(k=>M[k][0].toLowerCase());
+  document.getElementById('findings').innerHTML = `<b>In sintesi</b> (calcolato sui dati, aggiornato ${D.generato.replace('T',' ')}).<br>`+
+    (sig.length?'Trend significativi: '+sig.join(' · ')+'.<br>':'')+
+    `Nessun trend significativo in nessuna stazione per: ${ns.join(', ')}.<br>`+
+    `<span class="ns">Le serie complete sono corte (Cancano ${D.stazioni[2].stagioni.filter(x=>x.completa).length}, Val Pola ${D.stazioni[1].stagioni.filter(x=>x.completa).length}, Oga ${D.stazioni[0].stagioni.filter(x=>x.completa).length} stagioni): un trend non significativo non vuol dire "nessun cambiamento", vuol dire che i dati non bastano a dimostrarlo.</span>`;
+}
+function csv(){
+  const keys=['stagione','completa',...Object.keys(M)];
+  const rows=[['stazione','quota_m',...keys].join(';')].concat(D.stazioni.flatMap(st=>st.stagioni.map(x=>[st.nome,st.quota,...keys.map(k=>x[k]==null?'':(M[k]&&M[k][2]?DOY(x[k]):String(x[k]).replace('.',',')))].join(';'))));
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+rows.join('\n')],{type:'text/csv'})); a.download='neve_confronto_stagioni.csv'; a.click();
+}
+(async()=>{
+  try{
+    const r=await fetch(BASE+'neve_confronto.json?_='+Date.now()); if(!r.ok) throw new Error('HTTP '+r.status);
+    D=await r.json();
+    const sel=document.getElementById('metric'); sel.innerHTML=Object.entries(M).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+    sel.value='durata_manto'; sel.onchange=render; document.getElementById('onlyComplete').onchange=render; document.getElementById('dl').onclick=csv;
+    document.getElementById('status').textContent=`Dati aggiornati al ${D.generato.replace('T',' ')} (UTC).`;
+    findings(); render(); renderFixed();
+  }catch(e){ document.getElementById('status').textContent='Dati non disponibili: '+e.message; }
+})();
+</script>
+</body>
+</html>

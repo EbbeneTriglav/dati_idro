@@ -208,6 +208,8 @@ canvas.spark{height:36px;width:100%;}
 .cmp-val{font-size:1.9rem;font-weight:700;font-family:'IBM Plex Mono',monospace;margin:4px 0;line-height:1.1;}
 .cmp-sub{font-size:11px;color:var(--muted);line-height:1.55;}
 .cmp-badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 9px;border-radius:4px;margin-top:7px;color:#fff;}
+.vp-g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:12px}
+.vp-t{border-collapse:collapse;width:100%;font-size:11.5px}.vp-t th,.vp-t td{padding:5px 8px;border-bottom:1px solid var(--border);text-align:right;font-family:'IBM Plex Mono',monospace;white-space:nowrap}.vp-t th{color:var(--muted);font-family:'IBM Plex Sans',sans-serif;position:sticky;top:0;background:var(--card)}.vp-t td:first-child,.vp-t th:first-child{text-align:left}.vp-t tr.dim td{opacity:.45}
 .cmp-verdict{background:var(--card2);border-left:3px solid var(--accent);padding:13px 16px;
   border-radius:0 8px 8px 0;margin-top:4px;font-size:12.5px;line-height:1.65;}
 .cmp-verdict b{color:var(--accent);}
@@ -231,6 +233,7 @@ canvas.spark{height:36px;width:100%;}
     <button class="btn btn-green" onclick="openDlModal()">⬇ Scarica dati</button>
     <a href="index.html" class="btn btn-outline">← Mappa</a>
     <a href="analisi.html" class="btn btn-outline">🔬 Analisi</a>
+    <a href="neve_confronto.html" class="btn btn-outline">❄️ Confronto neve</a>
   </div>
 </header>
 
@@ -284,6 +287,7 @@ canvas.spark{height:36px;width:100%;}
     <button class="tab"     data-p="spi">🌵 SPI Index</button>
     <button class="tab"     data-p="serie">📈 Serie continua</button>
     <button class="tab"     data-p="confronto">📊 Confronto anni</button>
+    <button class="tab"     data-p="analisineve">🏔 Analisi neve</button>
     <button class="tab"     data-p="neve">❄️ Neve</button>
     <button class="tab"     data-p="clima">🌡 Clima</button>
     <button class="tab"     data-p="ricarica">💧 Ricarica</button>
@@ -626,6 +630,64 @@ canvas.spark{height:36px;width:100%;}
       <div class="card-title" id="neveT4">📊 Sintesi neve per decennio</div>
       <div class="cmp-verdict" id="neveVerdict"></div>
     </div>
+  </div>
+
+  <!-- ANALISI NEVE (Val Pola) -->
+  <div class="panel" id="p-analisineve">
+    <div class="kpi-grid" id="vpKpi"></div>
+    <div class="card">
+      <div class="card-title">🏔 Altezza neve: stagione in corso rispetto agli anni passati</div>
+      <p style="font-size:11.5px;color:var(--muted);margin:-4px 0 6px">Fascia = 10°–90° percentile e linea tratteggiata = mediana, per giorno della stagione (1 set → 31 ago), sulle stagioni complete. Misura del sensore ARPA 8009 (serie oraria open data, Oga_giornaliero.csv).</p>
+      <div class="ch-wrap" style="height:320px"><canvas id="cVpClim"></canvas></div>
+    </div>
+    <div class="vp-g2">
+      <div class="card"><div class="card-title">❄️ Neve fresca per stagione (stima)</div><p style="font-size:11.5px;color:var(--muted);margin:-4px 0 6px" id="vpHnNote"></p>
+        <div class="ch-wrap" style="height:280px"><canvas id="cVpHn"></canvas></div></div>
+      <div class="card"><div class="card-title">📏 Altezza neve massima per stagione</div><p style="font-size:11.5px;color:var(--muted);margin:-4px 0 6px" id="vpMaxNote"></p>
+        <div class="ch-wrap" style="height:280px"><canvas id="cVpMax"></canvas></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📅 Inizio e fine del manto continuo</div>
+      <p style="font-size:11.5px;color:var(--muted);margin:-4px 0 6px">Manto continuo = periodo più lungo con altezza neve ≥ 5 cm (almeno 30 giorni; buchi fino a 2 giorni tollerati). <span id="vpCoverNote"></span></p>
+      <div class="ch-wrap" style="height:420px"><canvas id="cVpCover"></canvas></div>
+    </div>
+    <div class="vp-g2">
+      <div class="card"><div class="card-title">💧 Media mensile: pluviometro e totale pioggia + neve</div>
+        <p style="font-size:11.5px;color:var(--muted);margin:-4px 0 6px">La differenza è la neve che il pluviometro non misura (stima). Passa sopra una barra per la quota nevosa del mese.</p>
+        <div class="ch-wrap" style="height:280px"><canvas id="cVpMon"></canvas></div></div>
+      <div class="card"><div class="card-title">🌨 Quota della precipitazione caduta come neve (stima)</div><p style="font-size:11.5px;color:var(--muted);margin:-4px 0 6px" id="vpFracNote"></p>
+        <div class="ch-wrap" style="height:280px"><canvas id="cVpFrac"></canvas></div></div>
+    </div>
+    <div class="vp-g2">
+      <div class="card"><div class="card-title">🗓 Giorni con neve al suolo per stagione</div><p style="font-size:11.5px;color:var(--muted);margin:-4px 0 6px" id="vpDaysNote"></p>
+        <div class="ch-wrap" style="height:280px"><canvas id="cVpDays"></canvas></div></div>
+      <div class="card"><div class="card-title">🧊 Acqua massima immagazzinata nel manto (stima)</div><p style="font-size:11.5px;color:var(--muted);margin:-4px 0 6px" id="vpPeakNote"></p>
+        <div class="ch-wrap" style="height:280px"><canvas id="cVpPeak"></canvas></div></div>
+    </div>
+    <div class="vp-g2">
+      <div class="card"><div class="card-title">💦 Quando arriva l'acqua di fusione</div>
+        <p style="font-size:11.5px;color:var(--muted);margin:-4px 0 6px">Data entro cui il manto ha rilasciato metà della sua acqua di fusione (stima). Prima = fusione anticipata, ricarica spostata verso la primavera. <span id="vpMeltCNote"></span></p>
+        <div class="ch-wrap" style="height:280px"><canvas id="cVpMeltC"></canvas></div></div>
+      <div class="card"><div class="card-title">🌱 Acqua che arriva al suolo: pioggia + fusione, per mese</div>
+        <p style="font-size:11.5px;color:var(--muted);margin:-4px 0 6px" id="vpSoilNote"></p>
+        <div class="ch-wrap" style="height:280px"><canvas id="cVpSoil"></canvas></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📒 Tabella giornaliera completa
+        <span style="float:right"><button class="btn btn-outline" style="font-size:11px;padding:3px 10px" onclick="downloadVpDaily('csv')">⬇ CSV</button>
+        <button class="btn btn-outline" style="font-size:11px;padding:3px 10px" onclick="downloadVpDaily('xlsx')">⬇ Excel</button></span></div>
+      <p style="font-size:11.5px;color:var(--muted);margin:-4px 0 6px">Anteprima degli ultimi 45 giorni. Il download contiene tutto lo storico, 22 colonne: temperatura, pluviometro (misura), pioggia, neve fresca in cm e in mm d'acqua, totale, altezza neve, acqua nel manto, fusione, acqua al suolo, giorni con neve al suolo da inizio stagione e da inizio anno, cumulate di stagione. <span id="vpBalNote"></span></p>
+      <div style="overflow-x:auto;max-height:380px" id="vpDailyTbl"></div>
+      <p style="font-size:11px;color:var(--muted);margin-top:8px">Stime: pioggia = totale − acqua della neve fresca. Acqua nel manto (bilancio) = neve caduta − fusione; fusione a gradi-giorno (4 mm per °C sopra zero al giorno, valore tipico) e rilascio di tutto il resto quando il sensore vede il suolo nudo: la fusione di una stagione è uguale alla neve caduta. Acqua nel manto (altezza × densità) = controllo indipendente con le densità mensili dei rilievi CNM Bormio 2023. Acqua al suolo = pioggia + fusione. Neve al suolo = altezza neve ≥ 5 cm.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 Stagioni nivali <button class="btn btn-outline" style="float:right;font-size:11px;padding:3px 10px" onclick="downloadVpSeasons()">⬇ CSV</button></div>
+      <div style="overflow-x:auto;max-height:420px" id="vpTbl"></div>
+      <p style="font-size:11px;color:var(--muted);margin-top:8px">* stima. Neve fresca = crescite dell'altezza neve ≥ 3 cm con T ≤ 2 °C (mediana mobile 5 h: tolti rumore e picchi falsi): valore minimo, l'assestamento durante la nevicata non si vede. Densità della neve fresca da temperatura (Hedstrom &amp; Pomeroy 1998). Totale = max(pluviometro, acqua da neve) per non contare due volte la stessa precipitazione. Test pluviometro = mm registrati per cm di neve fresca nei giorni con ≥ 10 cm e Tmedia &lt; −2 °C (atteso ~1 se la neve fosse misurata). Righe attenuate = stagione incompleta (altezza neve presente &lt; 70% dei giorni nov→mag) o con sensore neve troppo rumoroso per la stima (anni '90: salti ora-ora di 6–16 cm contro 1–2 cm dal 2002), esclusa da medie e trend. Trend: Mann-Kendall e pendenza di Sen; la linea si disegna solo se p &lt; 0,05.</p>
+    </div>
+    <div class="cmp-verdict" id="vpVerdict"></div>
+    <p style="font-size:11px;color:var(--muted);margin-top:8px" id="vpQc"></p>
+    <p style="font-size:11px;color:var(--muted)">Grafici per stagione: barre colorate = stagioni complete (usate per i trend), grigie con * = incomplete o con dati scartati, arancio = stagione in corso.</p>
   </div>
 
   <!-- CLIMA -->
@@ -1063,17 +1125,19 @@ function mergeData(parsed, srcTag) {
 // FILTRA ANNI INVALIDI
 // ════════════════════════════════════════════
 function buildPpYM() {
-  const raw = {};
+  const raw = {}, cnt = {};
   for (const [d,mm] of Object.entries(ppByDate)) {
     const [y,m]=d.split('-').map(Number);
-    if (!raw[y]) raw[y]=new Array(12).fill(0);
-    raw[y][m-1]+=mm;
+    if (!raw[y]) { raw[y]=new Array(12).fill(0); cnt[y]=new Array(12).fill(0); }
+    raw[y][m-1]+=mm; cnt[y][m-1]++;
   }
   badYears = new Set();
   for (const [y, months] of Object.entries(raw)) {
     const yr = Number(y);
     // Non escludere mai l'anno corrente o l'anno scorso (dati parziali sono normali)
     if (yr >= CY - 1) continue;
+    // Mese con meno dell'80% dei giorni misurati = dato MANCANTE, non zero: anno escluso (stazione ferma o guasta)
+    if (cnt[y].some((n,i)=>n < 0.8*new Date(Date.UTC(yr,i+1,0)).getUTCDate())) { badYears.add(yr); continue; }
     const total = months.reduce((a,b)=>a+b,0);
     if (total===0) { badYears.add(yr); continue; }
     // Escludi se >=4 mesi a zero E non sono tutti nei mesi estivi (lug-ago-set)
@@ -1985,6 +2049,7 @@ document.querySelectorAll('.tab').forEach(t=>{
     if(t.dataset.p==='serie') setTimeout(renderSerie, 60);
     if(t.dataset.p==='confronto') setTimeout(renderConfronto, 60);
     if(t.dataset.p==='neve') setTimeout(renderNeve, 60);
+    if(t.dataset.p==='analisineve') setTimeout(()=>vpEnsure().then(()=>{ renderAnalisiNeve(); renderVpExtra(); }).catch(()=>{}), 60);
     if(t.dataset.p==='clima') setTimeout(renderClima, 60);
     if(t.dataset.p==='ricarica') setTimeout(renderRicarica, 60);
     setTimeout(postRenderI18n, 90);
@@ -3167,6 +3232,376 @@ document.querySelectorAll('#spiPeriodBtns button').forEach(b=>{
   b.addEventListener('click',function(){applySPIPeriod(this.dataset.range);});
 });
 
+
+
+window.VP_FILE='Oga_giornaliero.csv'; window.VP_NAME='Oga S.Colombano'; window.VP_ID='Oga'; window.VP_MERGE=false;
+
+// ════════════════════════════════════════════
+// VAL POLA — dati da ValPola_giornaliero.csv (scripts/valpola_storico.py)
+// ════════════════════════════════════════════
+const VP_FILE = window.VP_FILE || 'ValPola_giornaliero.csv', VP_NAME = window.VP_NAME || 'Val Pola', VP_ID = window.VP_ID || 'ValPola';
+const VP = {rows:[], swe:{}, hn:{}, ptot:{}, metodo:{}, hsByDate:{}, qc:[]};
+const VP_COL = {cur:'#29a9e0', prev:'#d9822b', c3:'#9c7be0', c4:'#3fa36b', med:'#8a9bb5', trend:'#e3eaf8'};
+async function loadValPola(){
+  const r = await fetch(GITHUB_BASE + VP_FILE + '?_=' + Date.now());
+  if(!r.ok) throw new Error(VP_FILE + ' HTTP ' + r.status + (r.status===404?' (archivio non ancora creato dal workflow)':''));
+  const L = (await r.text()).trim().split(/\r?\n/), h = L[0].split(';');
+  const ix = k => h.indexOf(k), n = s => (s===undefined||s==='') ? null : +s;
+  const c = {d:ix('data'),pp:ix('precip_mm'),tn:ix('tmin'),tm:ix('tmean'),tx:ix('tmax'),hs:ix('hs_cm'),
+             hn:ix('hn_cm_stima'),swe:ix('swe_mm_stima'),pt:ix('ptot_mm_stima'),me:ix('metodo'),im:ix('intensita_max_mmh')};
+  const PP={}, TT={}, IN={};
+  for(const line of L.slice(1)){
+    const a = line.split(';'), d = a[c.d]; if(!d) continue;
+    const row = {d, pp:n(a[c.pp]), tm:n(a[c.tm]), hs:n(a[c.hs]), hn:n(a[c.hn]), swe:n(a[c.swe]), pt:n(a[c.pt]), me:a[c.me]||''};
+    row.tn=n(a[c.tn]); row.tx=n(a[c.tx]); row.im=c.im>=0?n(a[c.im]):null;
+    VP.rows.push(row);
+  }
+  vpQC(VP.rows);
+  for(const row of VP.rows){ const d=row.d;
+    if(row.pp!=null) PP[d]=row.pp;
+    if(row.tm!=null) TT[d]={tMin:row.tn, tMean:row.tm, tMax:row.tx};
+    if(row.im!=null && row.pp!=null) IN[d]=row.im;
+    if(row.hs!=null) VP.hsByDate[d]=row.hs;
+    if(row.swe!=null) VP.swe[d]=row.swe;
+    if(row.hn!=null) VP.hn[d]=row.hn;
+    if(row.pt!=null) VP.ptot[d]=row.pt;
+    VP.metodo[d]=row.me;
+  }
+  if(window.VP_MERGE!==false){                       // Val Pola / Cancano: il CSV e' la serie della pagina
+    mergeData({precip:PP, intensity:IN, temp:TT}, 'csv');
+    for(const [d,v] of Object.entries(VP.hsByDate)) snowByDate[d]=v;
+  }
+  return VP.rows.length;
+}
+// La neve fresca e l'acqua equivalente vengono dal calcolo ORARIO dello script (più fine del ΔHS giornaliero)
+if(window.VP_MERGE!==false) sweByDate = function(){ const o={}; for(const [d,v] of Object.entries(VP.swe)) if(v>0) o[d]=v; return o; };
+
+// ── Controllo qualità: tratti con sensore guasto -> dato MANCANTE (mai zero), elencati in pagina ──
+function vpQC(rows){
+  const runs=(cond,min)=>{ const out=[]; let cur=[]; for(const r of rows){ if(cond(r)) cur.push(r); else { if(cur.length>=min) out.push(cur); cur=[]; } } if(cur.length>=min) out.push(cur); return out; };
+  const tag=(rs,why,fields)=>{ for(const r of rs) for(const f of fields) r[f]=null; VP.qc.push(`${rs[0].d} → ${rs[rs.length-1].d} (${rs.length} gg): ${why}`); };
+  // pluviometro a 0 per almeno 30 giorni con Tmedia > 2 °C (niente neve a giustificarlo): guasto probabile
+  for(const rs of runs(r=>r.pp===0 && r.tm!=null && r.tm>2, 30)) tag(rs,'pluviometro fermo a 0 con temperature sopra zero',['pp','pt','im']);
+  // altezza neve identica per almeno 10 giorni con manto: sensore bloccato
+  let prev=null; const st=runs(r=>{ const ok=r.hs!=null && r.hs>5 && prev!=null && Math.abs(r.hs-prev)<0.05; prev=r.hs; return ok; }, 10);
+  for(const rs of st) tag(rs,'altezza neve bloccata sullo stesso valore',['hs','hn','swe','pt']);
+  // neve a 0 per almeno 20 giorni di fila tra dicembre e marzo con Tmedia < -2 °C: sensore guasto (a queste quote c'è neve)
+  for(const rs of runs(r=>r.hs!=null && r.hs<1 && r.tm!=null && r.tm<-2 && [12,1,2,3].includes(+r.d.slice(5,7)), 20))
+    tag(rs,'altezza neve a 0 in pieno inverno con gelo',['hs','hn','swe','pt']);
+}
+
+// ── Statistica: Mann-Kendall + pendenza di Sen ──
+function mkSen(xs, ys){
+  const p = xs.map((x,i)=>[x,ys[i]]).filter(q=>q[1]!=null && isFinite(q[1]));
+  const n = p.length; if(n<8) return null;
+  let S=0; const sl=[];
+  for(let i=0;i<n-1;i++) for(let j=i+1;j<n;j++){ const d=p[j][1]-p[i][1]; S+=Math.sign(d); if(p[j][0]!==p[i][0]) sl.push(d/(p[j][0]-p[i][0])); }
+  const varS = n*(n-1)*(2*n+5)/18, Z = S>0?(S-1)/Math.sqrt(varS):S<0?(S+1)/Math.sqrt(varS):0;
+  const pv = 2*(1-normCdf(Math.abs(Z)));
+  sl.sort((a,b)=>a-b); const slope = sl.length%2?sl[(sl.length-1)/2]:(sl[sl.length/2-1]+sl[sl.length/2])/2;
+  const xm = p.map(q=>q[0]).sort((a,b)=>a-b)[Math.floor(n/2)], ym = p.map(q=>q[1]).sort((a,b)=>a-b)[Math.floor(n/2)];
+  return {n, slope, p:pv, sig:pv<0.05, line:x=>ym+slope*(x-xm)};
+}
+function normCdf(z){ const t=1/(1+0.2316419*z), d=0.3989423*Math.exp(-z*z/2);
+  const q=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274)))); return 1-q; }
+function trendTxt(t, unit, scale=10, per='decennio'){
+  if(!t) return 'trend: dati insufficienti';
+  const v = (t.slope*scale).toLocaleString('it-IT',{maximumFractionDigits:1,signDisplay:'always'});
+  return t.sig ? `trend ${v} ${unit}/${per} · Mann-Kendall p=${t.p.toFixed(3)} (significativo, ${t.n} stagioni)`
+               : `nessun trend significativo (p=${t.p.toFixed(2)}, ${t.n} stagioni): linea non disegnata`;
+}
+
+// ── Stagioni nivali (1 set → 31 ago, etichetta = anno d'inizio) ──
+const vpSeason = d => { const y=+d.slice(0,4), m=+d.slice(5,7); return m>=9?y:y-1; };
+const vpDoy = d => { const s=vpSeason(d); return Math.round((Date.parse(d)-Date.UTC(s,8,1))/864e5); };   // 0 = 1 set
+const vpDoyLbl = i => { const t=new Date(Date.UTC(2001,8,1)+i*864e5); return String(t.getUTCDate()).padStart(2,'0')+'/'+String(t.getUTCMonth()+1).padStart(2,'0'); };
+const HS_COVER = 5;          // cm: soglia "manto presente" (sopra il rumore del sensore)
+const RUN_MIN = 30;          // giorni consecutivi per il "manto continuo"
+function vpSeasons(){
+  const S={};
+  for(const r of VP.rows){ const s=vpSeason(r.d); const o=S[s]??={s, hsN:0, novmay:0, hsMax:null, hsMaxD:null, hn:0, swe:0, hnN:0, pp:0, pt:0, ptN:0, days:0,
+      test:{n:0,z:0,pp:0,hn:0}, cover:[]};
+    const m=+r.d.slice(5,7);
+    if(r.hs!=null){ o.hsN++; if(m>=11||m<=5) o.novmay++; if(o.hsMax==null||r.hs>o.hsMax){o.hsMax=r.hs;o.hsMaxD=r.d;}
+      if(r.hs>=HS_COVER) o.days++; o.cover.push([vpDoy(r.d), r.hs>=HS_COVER]); }
+    if(r.hn!=null){ o.hn+=r.hn; o.swe+=r.swe||0; o.hnN++; }
+    if(r.pt!=null && r.pp!=null){ o.pt+=r.pt; o.pp+=r.pp; o.ptN++; }
+    if(r.hn!=null && r.hn>=10 && r.tm!=null && r.tm<-2 && r.pp!=null){ o.test.n++; if(r.pp===0)o.test.z++; o.test.pp+=r.pp; o.test.hn+=r.hn; }
+  }
+  for(const o of Object.values(S)){
+    // stagione completa: HS presente per >=70% dei giorni nov→mag e stima neve disponibile (non anni col sensore rumoroso)
+    o.valid = o.novmay >= 0.7*212 && o.hnN >= 0.5*o.hsN;
+    o.hnV = o.hnN ? o.hn : null; o.sweV = o.hnN ? o.swe : null;
+    o.ptValid = o.ptN >= 0.75*365;
+    // manto continuo: prima e ultima giornata della corsa più lunga con HS >= 5 cm (buchi di 1-2 giorni tollerati)
+    o.cover.sort((a,b)=>a[0]-b[0]); let best=null, cur=null, gap=0;
+    for(const [i,on] of o.cover){ if(on){ if(!cur) cur={a:i,b:i}; else cur.b=i; gap=0; }
+      else if(cur){ if(++gap>2){ if(!best||cur.b-cur.a>best.b-best.a) best=cur; cur=null; gap=0; } } }
+    if(cur && (!best||cur.b-cur.a>best.b-best.a)) best=cur;
+    o.start = best && best.b-best.a+1>=RUN_MIN ? best.a : null; o.end = o.start!=null ? best.b : null;
+  }
+  return S;
+}
+
+let _vpRendered=false;
+function renderAnalisiNeve(){
+  if(!VP.rows.length) return;
+  const S = vpSeasons(), all = Object.values(S).sort((a,b)=>a.s-b.s);
+  const val = all.filter(o=>o.valid), lab = o=>`${o.s}/${String(o.s+1).slice(2)}`;
+  const today = VP.rows[VP.rows.length-1].d, curS = vpSeason(today), cur = S[curS], prev = S[curS-1];
+  // stagioni mostrate: dalla prima completa in poi, comprese le incomplete (grigie) e quella in corso (arancio);
+  // i trend usano SOLO le complete
+  const shown = all.filter(o=>(!val.length || o.s>=val[0].s) && (o.hsN>=30 || o.s===curS));
+  const labS = o=>lab(o)+(o.s===curS?' (in corso)':o.valid?'':' *');
+  const colS = (o,c,a='b3')=> o.s===curS ? VP_COL.prev+a : o.valid ? c+a : '#8a9bb5'+'59';
+  window._vpShown = {shown, curS};
+  const f0 = v=>v==null?'—':Math.round(v).toLocaleString('it-IT'), f1=v=>v==null?'—':(+v).toLocaleString('it-IT',{maximumFractionDigits:1});
+
+  // Climatologia HS per giorno di stagione (solo stagioni valide, esclusa la corrente)
+  const byDoy = Array.from({length:366},()=>[]);
+  for(const r of VP.rows){ const s=vpSeason(r.d); if(r.hs==null||s===curS||!S[s].valid) continue; byDoy[vpDoy(r.d)].push(r.hs); }
+  const q = (a,p)=>{ if(a.length<5) return null; const b=[...a].sort((x,y)=>x-y), i=(b.length-1)*p, lo=Math.floor(i); return b[lo]+(b[Math.ceil(i)]-b[lo])*(i-lo); };
+  const p10=byDoy.map(a=>q(a,.1)), p50=byDoy.map(a=>q(a,.5)), p90=byDoy.map(a=>q(a,.9));
+  const serie = s => { const o=new Array(366).fill(null); for(const r of VP.rows) if(vpSeason(r.d)===s && r.hs!=null) o[vpDoy(r.d)]=r.hs; return o; };
+  const curArr=serie(curS), prevArr=serie(curS-1);
+  const dToday=vpDoy(today), hsToday=curArr[dToday] ?? [...curArr].reverse().find(v=>v!=null);
+  const pct = (()=>{ const a=byDoy[dToday]; if(hsToday==null||a.length<5) return null; return 100*a.filter(v=>v<=hsToday).length/a.length; })();
+  const hnMean = val.length ? val.reduce((a,o)=>a+o.hn,0)/val.length : null;
+  // neve fresca alla stessa data nelle stagioni passate (confronto alla pari)
+  const hnToDate = s => VP.rows.filter(r=>vpSeason(r.d)===s && vpDoy(r.d)<=dToday && r.hn!=null).reduce((a,r)=>a+r.hn,0);
+  const hnRef = val.filter(o=>o.s!==curS).map(o=>hnToDate(o.s)), hnRefMed = q(hnRef,.5);
+  const tt = (S[curS]&&S[curS].test)||{n:0}, tAll = all.reduce((a,o)=>({n:a.n+o.test.n,z:a.z+o.test.z,pp:a.pp+o.test.pp,hn:a.hn+o.test.hn}),{n:0,z:0,pp:0,hn:0});
+
+  document.getElementById('vpKpi').innerHTML = [
+    ['Altezza neve oggi', `${f0(hsToday)} cm`, pct==null?'':`${f0(pct)}° percentile per il ${vpDoyLbl(dToday)} (mediana ${f0(p50[dToday])} cm)`],
+    ['Neve fresca stagione', `${f0(cur?cur.hn:null)} cm`, hnRefMed==null?'stima':`stima · mediana alla stessa data ${f0(hnRefMed)} cm`],
+    ['Acqua da neve stagione', `${f0(cur?cur.swe:null)} mm`, 'stima Hedstrom-Pomeroy'],
+    ['Neve fresca media annua', `${f0(hnMean)} cm`, `${val.length} stagioni complete`],
+    ['Il pluviometro vede la neve?', tAll.n?`${f1(tAll.pp/tAll.hn)} mm/cm`:'—', tAll.n?`${tAll.n} giorni di nevicata, 0 mm nel ${f0(100*tAll.z/tAll.n)}%: atteso ~1`:'' ],
+  ].map(([l,v,s])=>`<div class="kpi"><div class="kpi-l">${l}</div><div class="kpi-v">${v}</div><div class="kpi-s">${s}</div></div>`).join('');
+
+  const grid={color:'#1e3050'}, tick={color:'#7a94b8'}, leg={labels:{color:'#e3eaf8',boxWidth:12,usePointStyle:true}};
+  const doyLabels = Array.from({length:366},(_,i)=>vpDoyLbl(i));
+  const xDoy = {grid, ticks:{...tick, callback:(v,i)=>doyLabels[i]&&doyLabels[i].startsWith('01/')?doyLabels[i]:'' , autoSkip:false, maxRotation:0}};
+  const tip = {mode:'index', intersect:false};
+  // 1. Stagione corrente vs climatologia
+  dc('cVpClim');
+  charts['cVpClim'] = new Chart(document.getElementById('cVpClim'),{type:'line',data:{labels:doyLabels,datasets:[
+    {label:'10° percentile',data:p10,borderColor:'transparent',pointRadius:0,fill:false},
+    {label:'10°–90° percentile',data:p90,borderColor:'transparent',backgroundColor:VP_COL.cur+'26',pointRadius:0,fill:'-1'},
+    {label:'Mediana',data:p50,borderColor:VP_COL.med,borderWidth:2,borderDash:[5,4],pointRadius:0},
+    {label:`Stagione ${lab({s:curS-1})}`,data:prevArr,borderColor:VP_COL.prev,borderWidth:2,pointRadius:0,spanGaps:false},
+    {label:`Stagione ${lab({s:curS})}`,data:curArr,borderColor:VP_COL.cur,borderWidth:2.5,pointRadius:0,spanGaps:false}]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:tip,plugins:{legend:{...leg,labels:{...leg.labels,filter:i=>i.text!=='10° percentile'}},
+      tooltip:{callbacks:{label:c=>c.dataset.label==='10° percentile'?null:`${c.dataset.label}: ${c.parsed.y==null?'—':Math.round(c.parsed.y)+' cm'}`}}},
+      scales:{x:xDoy,y:{grid,ticks:tick,beginAtZero:true,title:{display:true,text:'cm',color:'#7a94b8'}}}}});
+
+  // grafico per stagione con trend Sen (disegnato solo se significativo)
+  const seasonChart = (id, noteId, key, unit, color, title, scale=10, per='decennio') => {
+    const t = mkSen(val.map(o=>o.s), val.map(o=>o[key]));
+    dc(id);
+    const ds=[{type:'bar',label:title,data:shown.map(o=>o[key]??null),backgroundColor:shown.map(o=>colS(o,color)),borderColor:shown.map(o=>colS(o,color,'')),borderWidth:1,borderRadius:4,order:2}];
+    if(t && t.sig) ds.push({type:'line',label:'trend (Sen)',data:shown.map(o=>o.valid?t.line(o.s):null),borderColor:VP_COL.trend,borderWidth:2,borderDash:[6,4],pointRadius:0,order:1,spanGaps:true});
+    charts[id]=new Chart(document.getElementById(id),{data:{labels:shown.map(labS),datasets:ds},
+      options:{responsive:true,maintainAspectRatio:false,interaction:tip,plugins:{legend:leg,
+        tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y==null?'—':(+c.parsed.y).toLocaleString('it-IT',{maximumFractionDigits:1})} ${unit}`}}},
+        scales:{x:{grid,ticks:{...tick,maxRotation:60,minRotation:45,font:{size:9}}},y:{grid,ticks:tick,beginAtZero:true,title:{display:true,text:unit,color:'#7a94b8'}}}}});
+    document.getElementById(noteId).textContent = trendTxt(t, unit, scale, per);
+    return t;
+  };
+  const tHn  = seasonChart('cVpHn','vpHnNote','hnV','cm',VP_COL.cur,'Neve fresca (stima)');
+  if(VP_ID==='ValPola') document.getElementById('vpHnNote').textContent += " · Attenzione: nel 2011 il sensore passa da una misura ogni 30' a una ogni 10': parte del trend può essere strumentale (l'altezza massima, che non dipende dal campionamento, non ha trend).";
+  const tMax = seasonChart('cVpMax','vpMaxNote','hsMax','cm',VP_COL.c3,'Altezza neve massima');
+  for(const o of all) o.frac = o.ptValid && o.pt>0 && o.hnN ? 100*o.swe/o.pt : null;
+  const tFr  = seasonChart('cVpFrac','vpFracNote','frac','%',VP_COL.c4,'Quota nevosa della precipitazione (stima)', 10, 'decennio (punti %)');
+
+  // 2. Inizio e fine del manto continuo (barre flottanti nel giorno di stagione)
+  const cs = shown.filter(o=>o.start!=null || (o.s===curS && o.cover.some(c=>c[1])));
+  for(const o of cs) if(o.start==null){ const on=o.cover.filter(c=>c[1]); o.start=on[0][0]; o.end=on[on.length-1][0]; o._partial=true; }
+  const cv = cs.filter(o=>o.valid && !o._partial);
+  const tS = mkSen(cv.map(o=>o.s), cv.map(o=>o.start)), tE = mkSen(cv.map(o=>o.s), cv.map(o=>o.end)), tL = mkSen(cv.map(o=>o.s), cv.map(o=>o.end-o.start+1));
+  dc('cVpCover');
+  charts['cVpCover']=new Chart(document.getElementById('cVpCover'),{type:'bar',data:{labels:cs.map(labS),datasets:[
+    {label:'Manto continuo (HS ≥ 5 cm)',data:cs.map(o=>[o.start,o.end]),backgroundColor:cs.map(o=>colS(o,VP_COL.cur)),borderColor:cs.map(o=>colS(o,VP_COL.cur,'')),borderWidth:1,borderRadius:4,borderSkipped:false}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:leg,
+      tooltip:{callbacks:{label:c=>{const [a,b]=c.raw; return `dal ${vpDoyLbl(a)} al ${vpDoyLbl(b)} (${b-a+1} giorni)`;}}}},
+      scales:{x:{grid,min:30,max:300,ticks:{...tick,callback:v=>vpDoyLbl(v)}},y:{grid,ticks:{...tick,font:{size:9}}}}}});
+  const dt = (t,w)=>!t?`${w}: dati insufficienti`:t.sig?`${w} ${(t.slope*10).toLocaleString('it-IT',{maximumFractionDigits:1,signDisplay:'always'})} giorni/decennio (p=${t.p.toFixed(3)})`:`${w}: nessun trend significativo (p=${t.p.toFixed(2)})`;
+  document.getElementById('vpCoverNote').textContent = [dt(tS,'inizio'),dt(tE,'fine'),dt(tL,'durata')].join(' · ');
+
+  // 3. Climatologia mensile: pluviometro vs totale stimato, e quota nevosa
+  const mon = Array.from({length:12},()=>({pp:0,pt:0,swe:0,n:0}));
+  for(const r of VP.rows) if(r.pt!=null && r.pp!=null){ const m=+r.d.slice(5,7)-1; mon[m].pp+=r.pp; mon[m].pt+=r.pt; mon[m].swe+=r.swe||0; mon[m].n++; }
+  const MN=['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+  dc('cVpMon');
+  charts['cVpMon']=new Chart(document.getElementById('cVpMon'),{type:'bar',data:{labels:MN,datasets:[
+    {label:'Pluviometro (misura)',data:mon.map(o=>o.n?o.pp/o.n*30.44:null),backgroundColor:VP_COL.prev+'b3',borderColor:VP_COL.prev,borderWidth:1,borderRadius:4},
+    {label:'Totale pioggia + neve (stima)',data:mon.map(o=>o.n?o.pt/o.n*30.44:null),backgroundColor:VP_COL.cur+'b3',borderColor:VP_COL.cur,borderWidth:1,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:tip,plugins:{legend:leg,
+      tooltip:{callbacks:{afterBody:it=>{const o=mon[it[0].dataIndex]; return o.pt?`quota nevosa ${Math.round(100*o.swe/o.pt)}% · ${o.n} giorni`:'';},
+        label:c=>`${c.dataset.label}: ${c.parsed.y==null?'—':Math.round(c.parsed.y)+' mm/mese'}`}}},
+      scales:{x:{grid,ticks:tick},y:{grid,ticks:tick,beginAtZero:true,title:{display:true,text:'mm/mese',color:'#7a94b8'}}}}});
+
+  // 4. Tabella stagioni + verdetto
+  const rows = all.filter(o=>o.hsN>0).sort((a,b)=>b.s-a.s);
+  document.getElementById('vpTbl').innerHTML = `<table class="vp-t"><thead><tr><th>Stagione</th><th>HS max cm</th><th>data max</th><th>giorni HS≥5</th><th>manto continuo</th><th>neve fresca cm*</th><th>acqua da neve mm*</th><th>pluviometro mm</th><th>totale mm*</th><th>quota nevosa*</th><th>test pluviometro</th></tr></thead><tbody>`+
+    rows.map(o=>`<tr${o.valid?'':' class="dim" title="stagione incompleta o sensore neve rumoroso: esclusa da medie e trend"'}><td>${lab(o)}</td><td>${f0(o.hsMax)}</td><td>${o.hsMaxD?o.hsMaxD.slice(8,10)+'/'+o.hsMaxD.slice(5,7):'—'}</td><td>${o.days}</td>`+
+      `<td>${o.start!=null?vpDoyLbl(o.start)+' → '+vpDoyLbl(o.end):'—'}</td><td>${o.hnN?f0(o.hn):'—'}</td><td>${o.hnN?f0(o.swe):'—'}</td><td>${o.ptValid?f0(o.pp):'—'}</td><td>${o.ptValid?f0(o.pt):'—'}</td>`+
+      `<td>${o.ptValid&&o.pt>0?f0(100*o.swe/o.pt)+'%':'—'}</td><td>${o.test.n?`${o.test.n} gg · ${f1(o.test.pp/o.test.hn)} mm/cm`:'—'}</td></tr>`).join('')+'</tbody></table>';
+  window._vpSeasonRows = rows;
+
+  const sig = [['neve fresca',tHn],['altezza massima',tMax],['quota nevosa',tFr],['inizio manto',tS],['fine manto',tE],['durata manto',tL]];
+  const yes = sig.filter(([,t])=>t&&t.sig).map(([k])=>k), no = sig.filter(([,t])=>t&&!t.sig).map(([k])=>k);
+  document.getElementById('vpVerdict').innerHTML =
+    (tAll.n ? `<b>In sintesi.</b> Il pluviometro di ${VP_NAME} ${tAll.pp/tAll.hn>0.6?'<b>coglie gran parte della neve</b>':'<b>non misura la neve</b>'}: sui ${tAll.n} giorni di nevicata (≥ 10 cm, Tmedia &lt; −2 °C) segna 0 mm nel ${f0(100*tAll.z/Math.max(1,tAll.n))}% dei casi (${f1(tAll.pp/tAll.hn)} mm per cm, atteso ~1). ` : '<b>In sintesi.</b> ')+
+    `In media mancano al pluviometro <b>${f0(mon.reduce((a,o)=>a+(o.n?(o.pt-o.pp)/o.n*30.44:0),0))} mm/anno</b> (stima: totale pioggia + neve meno pluviometro), quasi tutti tra novembre e aprile. `+
+    (yes.length?`Trend significativi (Mann-Kendall, p &lt; 0,05): <b>${yes.join(', ')}</b>. `:'Nessun trend significativo sulle stagioni complete. ')+
+    (no.length?`Senza trend significativo: ${no.join(', ')}. `:'')+
+    `<br><span style="color:var(--muted)">Stagioni complete: ${val.length} (${val.length?lab(val[0])+' → '+lab(val[val.length-1]):''}). Gli anni prima del 2002 sono molto lacunosi negli open data ARPA.</span>`;
+  const qe=document.getElementById('vpQc'); if(qe) qe.innerHTML = VP.qc.length ? '<b>Dati scartati dal controllo qualità</b> (considerati mancanti, non zero): '+VP.qc.join(' · ') : 'Controllo qualità: nessun tratto con sensore guasto trovato (pluviometro fermo a 0 con caldo, neve bloccata, neve a 0 con gelo).';
+  _vpRendered=true;
+}
+function downloadVpSeasons(){
+  const rows=window._vpSeasonRows||[]; if(!rows.length) return;
+  const h=['stagione','completa','hs_max_cm','data_hs_max','giorni_hs_ge5','inizio_manto','fine_manto','neve_fresca_cm_stima','acqua_da_neve_mm_stima','pluviometro_mm','totale_mm_stima','quota_nevosa_pct_stima','test_giorni','test_mm_per_cm'];
+  const out=[h.join(';')].concat(rows.map(o=>[`${o.s}/${o.s+1}`,o.valid?'si':'no',o.hsMax??'',o.hsMaxD??'',o.days,o.start!=null?vpDoyLbl(o.start):'',o.end!=null?vpDoyLbl(o.end):'',
+    o.hn.toFixed(1),o.swe.toFixed(1),o.ptValid?o.pp.toFixed(1):'',o.ptValid?o.pt.toFixed(1):'',o.ptValid&&o.pt>0?(100*o.swe/o.pt).toFixed(0):'',o.test.n,o.test.n?(o.test.pp/o.test.hn).toFixed(2):''].join(';')));
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+out.join('\n')],{type:'text/csv'})); a.download=`${VP_ID}_stagioni_neve.csv`; a.click();
+}
+
+// ════════════════════════════════════════════
+// TABELLA GIORNALIERA ARRICCHITA + DINAMICA DEL MANTO E DELLA FUSIONE (stime)
+// ════════════════════════════════════════════
+// Densità del manto per giorno: interpolazione lineare dei valori mensili SNOW_DENS (centrati a metà mese)
+function densDay(d){
+  const y=+d.slice(0,4), m=+d.slice(5,7), dd=+d.slice(8,10);
+  let ya=y, a=m, yb=y, b=m;                                   // mesi a (prima) e b (dopo), centrati al 15
+  if(dd>=15){ b=m%12+1; yb=m===12?y+1:y; } else { a=m===1?12:m-1; ya=m===1?y-1:y; }
+  const t0=Date.UTC(ya,a-1,15), t1=Date.UTC(yb,b-1,15), w=Math.min(1,Math.max(0,(Date.parse(d)-t0)/(t1-t0)));
+  return (SNOW_DENS[a]||250)*(1-w) + (SNOW_DENS[b]||250)*w;
+}
+// Fusione: bilancio di massa del manto (modello a gradi-giorno, Hock 2003) ancorato alle misure:
+// W(d) = W(d-1) + neve fresca (mm acqua) - fusione; fusione = min(W, DDF * max(Tmedia, 0));
+// se il sensore vede il suolo nudo (HS < 1 cm) l'acqua rimasta nel modello viene rilasciata quel giorno.
+// La fusione totale di una stagione è quindi uguale alla neve caduta (stimata): nessuna acqua creata dal nulla.
+const VP_DDF = 4.0;   // mm/°C/giorno, valore tipico per la neve (letteratura 2,5–6): ASSUNZIONE dichiarata
+let _vpDaily=null;
+function vpDaily(){
+  if(_vpDaily) return _vpDaily;
+  const out=[]; let prev=null, seasonKey=null, yearKey=null, dS=0, dY=0, hnS=0, totS=0, meltS=0, rainS=0, W=0;
+  for(const r of VP.rows){
+    const s=vpSeason(r.d), y=r.d.slice(0,4);
+    if(s!==seasonKey){ seasonKey=s; dS=0; hnS=0; totS=0; meltS=0; rainS=0; W=0; }
+    if(y!==yearKey){ yearKey=y; dY=0; }
+    const manto = r.hs==null ? null : r.hs*densDay(r.d)/100;
+    let rain=null;
+    if(r.pt!=null && r.swe!=null) rain=Math.max(0, r.pt-r.swe);
+    else if(r.pt!=null && /solo pluviometro/.test(r.me)) rain=r.pt;
+    W += r.swe||0;
+    let melt = r.tm!=null ? Math.min(W, VP_DDF*Math.max(r.tm,0)) : 0;
+    if(r.hs!=null && r.hs<1) melt = W;                              // suolo nudo osservato: il manto non c'è più
+    W -= melt;
+    if(r.tm==null && r.hs==null && W>0) melt=null;                  // nessun dato: fusione non stimabile
+    const soil = rain!=null && melt!=null ? rain+melt : null;
+    if(r.hs!=null && r.hs>=HS_COVER){ dS++; dY++; }
+    if(r.hn!=null) hnS+=r.hn; if(r.pt!=null) totS+=r.pt; if(melt!=null) meltS+=melt; if(rain!=null) rainS+=rain;
+    const o={d:r.d, s, tmin:tmpByDate[r.d]?.tMin??null, tm:r.tm, tmax:tmpByDate[r.d]?.tMax??null, pp:r.pp, rain, hn:r.hn, swe:r.swe, tot:r.pt,
+             hs:r.hs, manto, W, melt, soil, dS, dY, hnS, totS, meltS, rainS, me:r.me};
+    out.push(o); prev=o;
+  }
+  return _vpDaily=out;
+}
+const VP_DAILY_COLS = [
+  ['data','d'],['stagione (da 1 set)',o=>`${o.s}/${o.s+1}`],['T min °C','tmin'],['T media °C','tm'],['T max °C','tmax'],
+  ['pluviometro mm (misura)','pp'],['pioggia mm (stima)','rain'],['neve fresca cm (stima)','hn'],['neve fresca mm acqua (stima)','swe'],
+  ['totale pioggia+neve mm (stima)','tot'],['altezza neve cm (misura)','hs'],['acqua nel manto mm (bilancio, stima)','W'],['acqua nel manto mm (altezza × densità, stima)','manto'],
+  ['fusione mm (stima)','melt'],['acqua al suolo pioggia+fusione mm (stima)','soil'],
+  ['giorni neve al suolo da 1 set','dS'],['giorni neve al suolo da 1 gen','dY'],['neve fresca cumulata stagione cm','hnS'],
+  ['totale cumulato stagione mm','totS'],['pioggia cumulata stagione mm','rainS'],['fusione cumulata stagione mm','meltS'],['metodo stima','me']];
+function vpCell(o,c){ const v = typeof c[1]==='function' ? c[1](o) : o[c[1]]; return v==null?'':(typeof v==='number'?Math.round(v*10)/10:v); }
+function downloadVpDaily(fmt){
+  const rows=vpDaily(), head=VP_DAILY_COLS.map(c=>c[0]);
+  if(fmt==='xlsx' && window.XLSX && XLSX.utils && XLSX.utils.aoa_to_sheet){
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([head, ...rows.map(o=>VP_DAILY_COLS.map(c=>vpCell(o,c)))]), 'giornaliero');
+    const S=window._vpSeasonRows||[]; if(S.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(vpSeasonAoa()), 'stagioni');
+    XLSX.writeFile(wb, `${VP_ID}_giornaliero_neve.xlsx`); return;
+  }
+  const csv=[head.join(';')].concat(rows.map(o=>VP_DAILY_COLS.map(c=>String(vpCell(o,c)).replace('.',',')).join(';'))).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'})); a.download=`${VP_ID}_giornaliero_neve.csv`; a.click();
+}
+
+function renderVpExtra(){
+  if(!VP.rows.length) return;
+  const D=vpDaily(), S=vpSeasons();
+  const grid={color:'#1e3050'}, tick={color:'#7a94b8'}, leg={labels:{color:'#e3eaf8',boxWidth:12,usePointStyle:true}}, tip={mode:'index',intersect:false};
+  const lab=s=>`${s}/${String(s+1).slice(2)}`, f0=v=>v==null?'—':Math.round(v).toLocaleString('it-IT');
+  // statistiche di stagione dal giornaliero arricchito
+  const E={};
+  for(const o of D){ const e=E[o.s]??={s:o.s, melt:0, meltN:0, rain:0, peak:null, peakD:null, cum:[], days:0};
+    if(o.melt!=null){ e.melt+=o.melt; e.meltN++; e.cum.push([vpDoy(o.d), e.melt]); }
+    if(o.rain!=null) e.rain+=o.rain;
+    if(o.manto!=null && (e.peak==null||o.manto>e.peak)){ e.peak=o.manto; e.peakD=o.d; }
+    if(e.peakW==null||o.W>e.peakW) e.peakW=o.W;
+    if(o.hs!=null && o.hs>=HS_COVER) e.days++; }
+  for(const e of Object.values(E)){ const half=e.melt/2; const c=e.cum.find(q=>q[1]>=half); e.c50 = e.melt>20 && c ? c[0] : null; }
+  const val = Object.values(S).filter(o=>o.valid).sort((a,b)=>a.s-b.s);
+  const {shown, curS} = window._vpShown || {shown:val, curS:null};
+  const labS = o=>lab(o.s)+(o.s===curS?' (in corso)':o.valid?'':' *');
+  const colS = (o,c,a='b3')=> o.s===curS ? VP_COL.prev+a : o.valid ? c+a : '#8a9bb5'+'59';
+  const bars = (id, noteId, f, unit, color, title, yTicks) => {
+    const t=mkSen(val.map(o=>o.s), val.map(f)); dc(id);
+    const ds=[{type:'bar',label:title,data:shown.map(f),backgroundColor:shown.map(o=>colS(o,color)),borderColor:shown.map(o=>colS(o,color,'')),borderWidth:1,borderRadius:4,order:2}];
+    if(t&&t.sig) ds.push({type:'line',label:'trend (Sen)',data:shown.map(o=>o.valid?t.line(o.s):null),borderColor:VP_COL.trend,borderWidth:2,borderDash:[6,4],pointRadius:0,order:1,spanGaps:true});
+    charts[id]=new Chart(document.getElementById(id),{data:{labels:shown.map(labS),datasets:ds},
+      options:{responsive:true,maintainAspectRatio:false,interaction:tip,plugins:{legend:leg,
+        tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y==null?'—':(yTicks?yTicks(c.parsed.y):Math.round(c.parsed.y)+' '+unit)}`}}},
+        scales:{x:{grid,ticks:{...tick,maxRotation:60,minRotation:45,font:{size:9}}},
+                y:{grid,beginAtZero:!yTicks,ticks:{...tick,...(yTicks?{callback:v=>yTicks(v)}:{})},title:{display:true,text:unit,color:'#7a94b8'}}}}});
+    const per = yTicks ? 'giorni' : unit;
+    document.getElementById(noteId).textContent = !t ? 'trend: dati insufficienti'
+      : t.sig ? `trend ${(t.slope*10).toLocaleString('it-IT',{maximumFractionDigits:1,signDisplay:'always'})} ${per}/decennio · Mann-Kendall p=${t.p.toFixed(3)} (${t.n} stagioni)`
+      : `nessun trend significativo (p=${t.p.toFixed(2)}, ${t.n} stagioni): linea non disegnata`;
+  };
+  bars('cVpDays','vpDaysNote', o=>E[o.s]?.days ?? null, 'giorni', VP_COL.cur, 'Giorni con neve al suolo (≥ 5 cm)');
+  bars('cVpPeak','vpPeakNote', o=>E[o.s]?.peak ?? null, 'mm', VP_COL.c3, 'Acqua massima nel manto (stima)');
+  bars('cVpMeltC','vpMeltCNote', o=>E[o.s]?.c50 ?? null, 'data', VP_COL.c4, 'Metà della fusione rilasciata entro il', v=>vpDoyLbl(Math.round(v)));
+  // acqua al suolo per mese: pioggia + fusione (climatologia, stagioni valide)
+  const vs=new Set(val.map(o=>o.s)), mon=Array.from({length:12},()=>({r:0,m:0,n:0}));
+  for(const o of D) if(vs.has(o.s) && o.rain!=null && o.melt!=null){ const k=+o.d.slice(5,7)-1; mon[k].r+=o.rain; mon[k].m+=o.melt; mon[k].n++; }
+  const order=[8,9,10,11,0,1,2,3,4,5,6,7], MN=['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+  dc('cVpSoil');
+  charts['cVpSoil']=new Chart(document.getElementById('cVpSoil'),{type:'bar',data:{labels:order.map(i=>MN[i]),datasets:[
+    {label:'Pioggia (stima)',data:order.map(i=>mon[i].n?mon[i].r/mon[i].n*30.44:null),backgroundColor:VP_COL.prev+'cc',borderColor:'#151f30',borderWidth:2,borderRadius:4,stack:'a'},
+    {label:'Fusione della neve (stima)',data:order.map(i=>mon[i].n?mon[i].m/mon[i].n*30.44:null),backgroundColor:VP_COL.cur+'cc',borderColor:'#151f30',borderWidth:2,borderRadius:4,stack:'a'}]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:tip,plugins:{legend:leg,
+      tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y==null?'—':Math.round(c.parsed.y)+' mm/mese'}`}}},
+      scales:{x:{grid,ticks:tick,stacked:true},y:{grid,ticks:tick,stacked:true,beginAtZero:true,title:{display:true,text:'mm/mese',color:'#7a94b8'}}}}});
+  const yr = mon.reduce((a,o)=>a+(o.n?(o.r+o.m)/o.n*30.44:0),0), ym = mon.reduce((a,o)=>a+(o.n?o.m/o.n*30.44:0),0);
+  document.getElementById('vpSoilNote').textContent = `Acqua che arriva al suolo in un anno medio: ${f0(yr)} mm, di cui ${f0(ym)} mm (${f0(100*ym/Math.max(1,yr))}%) dalla fusione della neve (stime, ${val.length} stagioni complete). Mesi da settembre ad agosto.`;
+  // anteprima ultimi 45 giorni
+  const last=D.slice(-45).reverse(), cols=[0,3,5,6,7,8,9,10,11,13,14,15];
+  document.getElementById('vpDailyTbl').innerHTML = `<table class="vp-t"><thead><tr>${cols.map(i=>`<th>${VP_DAILY_COLS[i][0]}</th>`).join('')}</tr></thead><tbody>`+
+    last.map(o=>`<tr>${cols.map(i=>{const v=vpCell(o,VP_DAILY_COLS[i]); return `<td>${v===''?'—':(typeof v==='number'?v.toLocaleString('it-IT'):v)}</td>`;}).join('')}</tr>`).join('')+'</tbody></table>';
+  // controllo di bilancio: neve caduta vs fusione per stagione (devono essere simili, a meno di sublimazione/vento)
+  const bal = val.filter(o=>E[o.s] && E[o.s].peak>20 && E[o.s].peakW>0).map(o=>E[o.s].peakW/E[o.s].peak).sort((a,b)=>a-b);
+  const med = bal.length ? bal[Math.floor(bal.length/2)] : null;
+  document.getElementById('vpBalNote').textContent = med==null ? '' :
+    `Controllo di coerenza: il picco d'acqua nel manto dal bilancio (neve caduta − fusione) è in mediana il ${f0(100*med)}% di quello da altezza × densità misurate (100% = stime coerenti; sotto = neve fresca sottostimata, come atteso: è un valore minimo).`;
+}
+function vpSeasonAoa(){
+  const rows=window._vpSeasonRows||[];
+  return [['stagione','completa','hs_max_cm','data_hs_max','giorni_hs_ge5','inizio_manto','fine_manto','neve_fresca_cm_stima','acqua_da_neve_mm_stima','pluviometro_mm','totale_mm_stima']]
+    .concat(rows.map(o=>[`${o.s}/${o.s+1}`,o.valid?'si':'no',o.hsMax??'',o.hsMaxD??'',o.days,o.start!=null?vpDoyLbl(o.start):'',o.end!=null?vpDoyLbl(o.end):'',
+      +o.hn.toFixed(1),+o.swe.toFixed(1),o.ptValid?+o.pp.toFixed(1):'',o.ptValid?+o.pt.toFixed(1):'']));
+}
+
+// Oga: la scheda carica il proprio archivio orario solo quando viene aperta (la pagina resta com'era)
+let _vpLoad=null;
+function vpEnsure(){
+  if(!_vpLoad) _vpLoad = loadValPola().catch(e=>{ document.getElementById('vpKpi').innerHTML =
+    `<div class="kpi" style="grid-column:1/-1"><div class="kpi-l">Analisi neve</div><div class="kpi-s">Dati non disponibili: ${e.message}</div></div>`; throw e; });
+  return _vpLoad;
+}
 
 init();
 </script>
