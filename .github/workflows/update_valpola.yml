@@ -1,4 +1,4 @@
-name: Stazioni neve Val Pola e Cancano - storico e aggiornamento
+name: Stazioni neve Val Pola, Cancano, Oga - storico e aggiornamento
 
 # Stazioni ARPA Valdisotto Val Pola RTU 004/5 (2114 m) e Valdidentro Cancano (1948 m): neve, temperatura e
 # precipitazione dal 1988 dagli open data di Regione Lombardia. Ogni run aggiorna l'anno
@@ -35,14 +35,18 @@ jobs:
         if: always()
         run: python scripts/valpola_storico.py cancano
 
+      - name: Oga S.Colombano - scarica e stima (pioggia + neve)
+        if: always()
+        run: python scripts/valpola_storico.py oga
+
       - name: Commit se ci sono novità
         if: always()
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add dati/valpola dati/ValPola_giornaliero.csv dati/cancano dati/Cancano_giornaliero.csv 2>/dev/null || true
+          git add dati/valpola dati/ValPola_giornaliero.csv dati/cancano dati/Cancano_giornaliero.csv dati/oga dati/Oga_giornaliero.csv 2>/dev/null || true
           if ! git diff --cached --quiet; then
-            git commit -m "auto: Val Pola e Cancano $(date -u +%F)"
+            git commit -m "auto: stazioni neve $(date -u +%F)"
             for i in 1 2 3 4 5; do
               git pull --rebase --autostash && git push && break || sleep 5
             done

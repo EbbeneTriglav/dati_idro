@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-valpola_storico.py [valpola|cancano] — storico completo di una stazione neve ARPA
+valpola_storico.py [valpola|cancano|oga] — storico completo di una stazione neve ARPA
 (default Val Pola; Cancano = Valdidentro Cancano, staz. 13, 1948 m: neve 205 dal
 2011, temperatura 29, pioggia 20). Testo sotto scritto per Val Pola, uguale per Cancano.
 
@@ -62,6 +62,10 @@ STATIONS = {
     'valpola': {'label': 'Valdisotto Val Pola RTU 004/5 (staz. 82, 2114 m)', 'dir': 'valpola',
                 'daily': 'ValPola_giornaliero.csv', 'sensors': {'hs': '73', 't': '26', 'pp': '22'}, 'first_year': 1988},
     # Cancano: altezza neve solo dal 2011-12 (anagrafica); temperatura e pioggia dal 1988
+    # Oga S.Colombano: pluviometro di riferimento di Cepina; neve 8009 e temperatura 8008 (storico daily gia' in
+    # Cepina_*_1992-2026.csv): qui serie oraria open data per la stessa stima neve delle altre stazioni
+    'oga': {'label': 'Valdisotto Oga S.Colombano (staz. 835, 2300 m)', 'dir': 'oga',
+            'daily': 'Oga_giornaliero.csv', 'sensors': {'hs': '8009', 't': '8008', 'pp': '8010'}, 'first_year': 1988},
     'cancano': {'label': 'Valdidentro Cancano (staz. 13, 1948 m)', 'dir': 'cancano',
                 'daily': 'Cancano_giornaliero.csv', 'sensors': {'hs': '205', 't': '29', 'pp': '20'}, 'first_year': 1988},
 }
