@@ -30,7 +30,8 @@ STIMA NEVE (colonne *_stima; stessa regola di radar-dpc snow_collect.py)
   durante la nevicata non si vede). Densita' Hedstrom & Pomeroy (1998);
   SWE = HN * rho / 100. Ptot = max(pluviometro, SWE). Sensore neve spento e
   Tmedia >= 5 C -> Ptot = pluviometro (ASSUNZIONE, colonna metodo). Giorno con
-  meno del 90% delle ore -> vuoto, mai zero.
+  meno del 90% delle ore -> vuoto, mai zero. Anni con sensore neve rumoroso
+  (p90 di |dHS| ora-ora > 4 cm, di fatto prima del 2000) -> stima neve vuota.
 
 ESECUZIONE
   Ogni run: rifa' l'anno in corso e completa fino a MAX_YEARS anni mancanti,
@@ -73,9 +74,10 @@ T_NO_SNOW_C = 5.0
 RHO_DEFAULT = 100.0
 COVER_MIN = 0.9
 SMOOTH_H = 5
+NOISE_P90_MAX = 4.0   # cm: p90 di |dHS| orario (manto > 20 cm) oltre cui la stima neve dell'anno non e' affidabile
 
 HOUR_FIELDS = ['ora', 'hs_cm', 't_c', 'pp_mm', 'n_hs', 'n_t', 'n_pp']
-DAILY_FIELDS = ['data', 'precip_mm', 'tmin', 'tmean', 'tmax', 'hs_cm', 'hn_cm_stima',
+DAILY_FIELDS = ['data', 'precip_mm', 'intensita_max_mmh', 'tmin', 'tmean', 'tmax', 'hs_cm', 'hn_cm_stima',
                 'swe_mm_stima', 'ptot_mm_stima', 'metodo', 'ore_pp', 'ore_t', 'ore_hs']
 
 
@@ -226,12 +228,25 @@ def daily(hour_rows, today):
     hs = [num(by[k]['hs_cm']) if k in by else None for k in hours]
     tt = [num(by[k]['t_c']) if k in by else None for k in hours]
     hn = new_snow(smooth(hs), tt)
+    # QUALITA': negli anni '90 il sensore (campionamento orario) e' molto rumoroso: p90 di |dHS| ora-ora
+    # 6-16 cm contro 1-2 cm dal 2002. Li' la neve fresca si gonfierebbe col rumore: stima non data.
+    jumps = {}
+    for i in range(1, len(hs)):
+        if hs[i] is not None and hs[i - 1] is not None and hs[i] > 20:
+            jumps.setdefault(hours[i][:4], []).append(abs(hs[i] - hs[i - 1]))
+    noisy = {y for y, v in jumps.items() if len(v) >= 200 and sorted(v)[int(0.9 * len(v))] > NOISE_P90_MAX}
+    for y in sorted(noisy):
+        log(f'  {y}: sensore neve rumoroso (p90 |dHS| > {NOISE_P90_MAX} cm/h): stima neve non calcolata')
+    for i, k in enumerate(hours):
+        if k[:4] in noisy:
+            hn[i] = None
     days = {}
     for i, k in enumerate(hours):
         r = by.get(k, {})
         d = days.setdefault(k[:10], {'pp': [], 't': [], 'hs': [], 'hn': [], 'swe': []})
         if r.get('pp_mm') not in (None, '') and int(r.get('n_pp') or 0) > 0:
             d['pp'].append(float(r['pp_mm']))
+            d['imax'] = max(d.get('imax', 0.0), float(r['pp_mm']))
         if tt[i] is not None:
             d['t'].append(tt[i])
         if hs[i] is not None:
@@ -252,10 +267,12 @@ def daily(hour_rows, today):
         ptot, met = None, ''
         if pp is not None and swe is not None:
             ptot, met = max(pp, swe), 'pluviometro+neve'
+        elif k[:4] in noisy:
+            met = 'stima neve non affidabile (sensore rumoroso)'
         elif pp is not None and not d['hn'] and tmean is not None and tmean >= T_NO_SNOW_C:
             ptot, met = pp, 'solo pluviometro (HS assente, Tmedia>=5)'
         f = lambda v: '' if v is None else f'{v:.1f}'
-        out.append({'data': k, 'precip_mm': f(pp),
+        out.append({'data': k, 'precip_mm': f(pp), 'intensita_max_mmh': f(d.get('imax')) if pp_ok else '',
                     'tmin': f(min(d['t'])) if t_ok else '', 'tmean': f(tmean),
                     'tmax': f(max(d['t'])) if t_ok else '',
                     'hs_cm': f(sum(d['hs']) / len(d['hs'])) if d['hs'] else '',
