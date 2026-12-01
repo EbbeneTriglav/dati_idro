@@ -252,9 +252,9 @@ canvas.spark{height:36px;width:100%;}
   <div class="upload-box" id="uploadBox">
     <h3>📂 Carica dati storici (CSV / Excel)</h3>
     <p>
-      Scarica i dati dal <a href="https://www.arpalombardia.it/temi-ambientali/meteo-e-clima/form-richiesta-dati/" target="_blank" style="color:var(--accent)">portale ARPA</a>
+      Stazione della rete <b>SIR Toscana</b> (Mugello, FI), non ARPA Lombardia. Scarica i dati dal <a href="https://www.sir.toscana.it/" target="_blank" style="color:var(--accent)">portale SIR Toscana</a>
       e caricali qui. Poi <b>carica lo stesso file su GitHub</b> nella cartella <code style="color:var(--accent)">dati/</code>
-      con il nome <code style="color:var(--accent)">cornalita_precip.csv</code> (o <code>cornalita_intensity.csv</code>) —
+      con il nome <code style="color:var(--accent)">MonteDiFo_precip_1992-2026.csv</code> (o <code>MonteDiFo_temp_1992-2026.csv</code>) —
       così si carica automaticamente al prossimo refresh.<br>
       Accetta: <b>CSV precipitazioni</b> · <b>CSV intensità max oraria</b> · <b>Excel multi-colonna</b> (precip + intensità + temp min/media/max).
     </p>
@@ -659,7 +659,7 @@ async function loadSTFromIndex() {
       comune:     entry.comune || ST_FALLBACK.comune,
       githubBase: GITHUB_BASE,
       csvFiles:   entry.file_dati && entry.file_dati.length ? entry.file_dati : ST_FALLBACK.csvFiles,
-      sensors:    ST_FALLBACK.sensors, // sensori ARPA restano fissi
+      sensors:    ST_FALLBACK.sensors, // sensori SIR Toscana restano fissi
     };
     return true;
   } catch(e) {
@@ -1759,7 +1759,7 @@ async function init() {
     msg.textContent='Carico CSV storici da GitHub…';
     await loadGithubFiles();
 
-    // 2. Carica dati live da Socrata (solo reti ARPA Lombardia con CORS)
+    // 2. Dati live da Socrata solo per stazioni ARPA Lombardia: Monte di Fò è SIR Toscana (live:false)
     if (ST.live === false) {
       msg.textContent='Solo dati storici (rete SIR Toscana: nessuna API live, aggiornamento via GitHub Action)';
       const la=document.getElementById('lblApi'); if(la) la.textContent='non disponibile (SIR senza API CORS)';

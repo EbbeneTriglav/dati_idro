@@ -1,6 +1,7 @@
 name: Aggiorna stazioni ARPA (giornaliero)
 
-# Totali giornalieri delle stazioni ARPA Lombardia (oggi: Cornalita) salvati in
+# Totali giornalieri delle stazioni ARPA Lombardia (Cornalita; Cepina/Oga S.Colombano anche con
+# altezza neve) salvati in
 # dati/<Nome>_arpa_giornaliero.csv. Da GitHub Actions Socrata risponde (con retry);
 # dal browser spesso no (HTTP 429), e la pagina restava senza l'anno in corso.
 # Secret opzionale SOCRATA_APP_TOKEN (token gratuito dati.lombardia.it): evita i 429.
@@ -32,11 +33,16 @@ jobs:
       - name: Scarica e aggrega da ARPA Socrata
         run: python scripts/update_arpa_giornaliero.py
 
+      - name: Cepina - precipitazione totale stimata (pioggia + neve)
+        # Il pluviometro di Oga non misura la neve: stima da altezza neve e temperatura.
+        continue-on-error: true
+        run: python scripts/cepina_ptot_storico.py
+
       - name: Commit se ci sono novità
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add dati/*_arpa_giornaliero.csv 2>/dev/null || true
+          git add dati/*_arpa_giornaliero.csv dati/Cepina_precip_tot_stima.csv 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "auto: stazioni ARPA giornaliero $(date -u +%F)"
             for i in 1 2 3 4 5; do
