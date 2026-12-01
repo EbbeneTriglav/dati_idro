@@ -1,6 +1,6 @@
-name: Val Pola (neve, temperatura, pioggia) - storico e aggiornamento
+name: Stazioni neve Val Pola e Cancano - storico e aggiornamento
 
-# Stazione ARPA Valdisotto Val Pola RTU 004/5 (2114 m): altezza neve, temperatura e
+# Stazioni ARPA Valdisotto Val Pola RTU 004/5 (2114 m) e Valdidentro Cancano (1948 m): neve, temperatura e
 # precipitazione dal 1988 dagli open data di Regione Lombardia. Ogni run aggiorna l'anno
 # in corso e scarica fino a 8 anni mancanti dello storico: il recupero completo
 # va avanti da solo in circa 5 run, poi resta solo l'aggiornamento.
@@ -20,7 +20,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
       SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
     steps:
@@ -28,16 +28,21 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
 
-      - name: Scarica e stima (pioggia + neve)
-        run: python scripts/valpola_storico.py
+      - name: Val Pola - scarica e stima (pioggia + neve)
+        run: python scripts/valpola_storico.py valpola
+
+      - name: Cancano - scarica e stima (pioggia + neve)
+        if: always()
+        run: python scripts/valpola_storico.py cancano
 
       - name: Commit se ci sono novità
+        if: always()
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add dati/valpola dati/ValPola_giornaliero.csv 2>/dev/null || true
+          git add dati/valpola dati/ValPola_giornaliero.csv dati/cancano dati/Cancano_giornaliero.csv 2>/dev/null || true
           if ! git diff --cached --quiet; then
-            git commit -m "auto: Val Pola $(date -u +%F)"
+            git commit -m "auto: Val Pola e Cancano $(date -u +%F)"
             for i in 1 2 3 4 5; do
               git pull --rebase --autostash && git push && break || sleep 5
             done

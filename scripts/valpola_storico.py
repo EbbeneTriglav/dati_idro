@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """
-valpola_storico.py — storico completo della stazione ARPA Valdisotto Val Pola
+valpola_storico.py [valpola|cancano] — storico completo di una stazione neve ARPA
+(default Val Pola; Cancano = Valdidentro Cancano, staz. 13, 1948 m: neve 205 dal
+2011, temperatura 29, pioggia 20). Testo sotto scritto per Val Pola, uguale per Cancano.
+
+Stazione Valdisotto Val Pola
 RTU 004/5 (staz. 82, 2114 m): altezza neve (73), temperatura (26),
 precipitazione (22), dal 1988 a oggi, e precipitazione TOTALE STIMATA
 (pioggia + neve) giorno per giorno.
@@ -53,6 +57,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATI = ROOT / 'dati'
+# Stazioni neve ARPA gestite (argomento da riga di comando, default valpola)
+STATIONS = {
+    'valpola': {'label': 'Valdisotto Val Pola RTU 004/5 (staz. 82, 2114 m)', 'dir': 'valpola',
+                'daily': 'ValPola_giornaliero.csv', 'sensors': {'hs': '73', 't': '26', 'pp': '22'}, 'first_year': 1988},
+    # Cancano: altezza neve solo dal 2011-12 (anagrafica); temperatura e pioggia dal 1988
+    'cancano': {'label': 'Valdidentro Cancano (staz. 13, 1948 m)', 'dir': 'cancano',
+                'daily': 'Cancano_giornaliero.csv', 'sensors': {'hs': '205', 't': '29', 'pp': '20'}, 'first_year': 1988},
+}
+STATION = 'valpola'
 HOUR_DIR = DATI / 'valpola'
 DAILY = DATI / 'ValPola_giornaliero.csv'
 
@@ -312,6 +325,12 @@ def snow_test(rows):
 
 
 def main():
+    global STATION, HOUR_DIR, DAILY, SENSORS, FIRST_YEAR
+    STATION = (sys.argv[1] if len(sys.argv) > 1 else 'valpola').lower()
+    st = STATIONS[STATION]
+    HOUR_DIR, DAILY = DATI / st['dir'], DATI / st['daily']
+    SENSORS, FIRST_YEAR = st['sensors'], st['first_year']
+    log(f"Stazione {st['label']}")
     today = date.today()
     done = {int(p.stem.split('_')[1]) for p in HOUR_DIR.glob('orario_*.csv')} if HOUR_DIR.exists() else set()
     todo = [y for y in range(FIRST_YEAR, today.year) if y not in done][:MAX_YEARS] + [today.year]
@@ -338,7 +357,7 @@ def main():
     write(DAILY, DAILY_FIELDS, rows)
     missing = [y for y in range(FIRST_YEAR, today.year)
                if not (HOUR_DIR / f'orario_{y}.csv').exists()]
-    log(f'ValPola_giornaliero.csv: {len(rows)} giorni; anni ancora da scaricare: {len(missing)}')
+    log(f'{DAILY.name}: {len(rows)} giorni; anni ancora da scaricare: {len(missing)}')
     log(snow_test(rows))
     return 1 if n_err and n_err == len(set(todo)) else 0
 

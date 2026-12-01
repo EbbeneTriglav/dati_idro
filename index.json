@@ -283,6 +283,27 @@
    "note": "Stazione neve di riferimento per Cepina. Storico open data dal 1988."
   },
   {
+   "id": "cancano",
+   "nome": "Valdidentro Cancano",
+   "lat": 46.51444775,
+   "lon": 10.31683275,
+   "quota": 1948,
+   "comune": "Valdidentro (SO)",
+   "rete": "ARPA",
+   "colore": "#90caf9",
+   "pagina": "cancano.html",
+   "sensori_arpa": {
+    "PP": 20,
+    "T": 29,
+    "HS": 205
+   },
+   "idstazione_arpa": 13,
+   "file_dati": [
+    "Cancano_giornaliero.csv"
+   ],
+   "note": "Stazione neve secondaria per Cepina. Neve dal 2011, pioggia e temperatura dal 1988."
+  },
+  {
    "id": "bormio",
    "nome": "Bormio (v.Monte Braulio → eliporto)",
    "lat": 46.4537,
