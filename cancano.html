@@ -3281,7 +3281,7 @@ function vpSeasons(){
   }
   for(const o of Object.values(S)){
     // stagione completa: HS presente per >=70% dei giorni nov→mag e stima neve disponibile (non anni col sensore rumoroso)
-    o.valid = o.novmay >= 0.7*212 && o.hnN >= 0.8*o.hsN;
+    o.valid = o.novmay >= 0.7*212 && o.hnN >= 0.5*o.hsN;
     o.ptValid = o.ptN >= 0.75*365;
     // manto continuo: prima e ultima giornata della corsa più lunga con HS >= 5 cm (buchi di 1-2 giorni tollerati)
     o.cover.sort((a,b)=>a[0]-b[0]); let best=null, cur=null, gap=0;
@@ -3355,7 +3355,7 @@ function renderAnalisiNeve(){
     return t;
   };
   const tHn  = seasonChart('cVpHn','vpHnNote','hn','cm',VP_COL.cur,'Neve fresca (stima)');
-  document.getElementById('vpHnNote').textContent += " · Attenzione: nel 2011 il sensore passa da una misura ogni 30' a una ogni 10': parte del trend può essere strumentale (l'altezza massima, che non dipende dal campionamento, non ha trend).";
+  if(VP_ID==='ValPola') document.getElementById('vpHnNote').textContent += " · Attenzione: nel 2011 il sensore passa da una misura ogni 30' a una ogni 10': parte del trend può essere strumentale (l'altezza massima, che non dipende dal campionamento, non ha trend).";
   const tMax = seasonChart('cVpMax','vpMaxNote','hsMax','cm',VP_COL.c3,'Altezza neve massima');
   for(const o of val) o.frac = o.ptValid && o.pt>0 ? 100*o.swe/o.pt : null;
   const tFr  = seasonChart('cVpFrac','vpFracNote','frac','%',VP_COL.c4,'Quota nevosa della precipitazione (stima)', 10, 'decennio (punti %)');
