@@ -264,6 +264,27 @@
    ]
   },
   {
+   "id": "valpola",
+   "nome": "Valdisotto Val Pola (RTU 004/5)",
+   "lat": 46.38354896,
+   "lon": 10.33030201,
+   "quota": 2114,
+   "comune": "Valdisotto (SO)",
+   "rete": "ARPA",
+   "colore": "#90caf9",
+   "pagina": "valpola.html",
+   "sensori_arpa": {
+    "PP": 22,
+    "T": 26,
+    "HS": 73
+   },
+   "idstazione_arpa": 82,
+   "file_dati": [
+    "ValPola_giornaliero.csv"
+   ],
+   "note": "Stazione neve di riferimento per Cepina. Storico open data dal 1988."
+  },
+  {
    "id": "bormio",
    "nome": "Bormio (v.Monte Braulio → eliporto)",
    "lat": 46.4537,

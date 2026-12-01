@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8"/>
+<title>Val Pola — neve e precipitazione totale</title>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap');
+:root{--bg:#0b1120;--card:#151f30;--card2:#1a2840;--border:#1e3050;
+  --accent:#4fc3f7;--snow:#90caf9;--green:#4caf82;--orange:#ffb347;--red:#ef5350;--text:#e3eaf8;--muted:#7a94b8;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+header{background:linear-gradient(135deg,#0a1628,#0d2344 50%,#1a3a5c);padding:14px 22px;border-bottom:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header h1{font-size:1.15rem;color:var(--accent)}
+header p{font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace;margin-top:2px}
+header a{color:var(--accent);font-size:12px;text-decoration:none}
+main{max-width:1200px;margin:0 auto;padding:18px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;display:grid;gap:10px;min-width:0}
+.card h2{font-size:.95rem;color:var(--accent)}
+.card .cap{font-size:11.5px;color:var(--muted);line-height:1.5}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.kpi{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:10px 12px}
+.kpi .k{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.kpi .v{font:600 1.35rem 'IBM Plex Mono',monospace;margin-top:2px}
+.kpi .v small{font-size:.75rem;color:var(--muted);font-weight:400}
+.kpi .s{font-size:11px;color:var(--muted)}
+#map{height:260px;border-radius:8px}
+.leaflet-container{background:#0d1a2e}
+.ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+select{background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 8px}
+.chart{position:relative;height:300px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{padding:5px 8px;border-bottom:1px solid var(--border);text-align:right;font-family:'IBM Plex Mono',monospace}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600;font-family:'IBM Plex Sans',sans-serif}
+.tbl{overflow-x:auto;max-height:380px}
+.verdict{border-radius:8px;padding:10px 12px;background:var(--card2);border-left:4px solid var(--orange);font-size:13px;line-height:1.5}
+.verdict.ok{border-left-color:var(--green)}
+#status{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>❄ Valdisotto Val Pola · neve e precipitazione totale</h1>
+    <p>ARPA Lombardia staz. 82 (RTU 004/5) · 2114 m · altezza neve 73 · temperatura 26 · pioggia 22 · stazione neve di riferimento per Cepina</p></div>
+  <a href="index.html">← mappa stazioni</a>
+</header>
+<main>
+  <div id="status">Carico i dati…</div>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid2">
+    <div class="card"><h2>Posizione</h2><div id="map"></div>
+      <p class="cap">Val Pola (riferimento neve), Oga S.Colombano (pluviometro attuale di Cepina) e Cancano (stazione neve secondaria).</p></div>
+    <div class="card"><h2>Il pluviometro vede la neve?</h2><div id="test"></div>
+      <p class="cap">Giorni con almeno 10 cm di neve fresca e Tmedia &lt; −2 °C. Un pluviometro che misura bene la neve dà circa 1 mm per cm di neve fresca (densità ~100 kg/m³); 0 mm in quei giorni vuol dire che la neve non viene misurata.</p></div>
+  </div>
+
+  <div class="card"><h2>Altezza neve e temperatura</h2>
+    <div class="ctrl">Stagione <select id="season"></select></div>
+    <div class="chart"><canvas id="chHs"></canvas></div>
+    <p class="cap">Altezza neve media giornaliera (cm) e temperatura media (°C). Barre: neve fresca STIMATA del giorno (cm).</p></div>
+
+  <div class="grid2">
+    <div class="card"><h2>Media mensile: pluviometro e totale stimato</h2>
+      <div class="chart"><canvas id="chMon"></canvas></div>
+      <p class="cap">mm/mese, media sui giorni con stima disponibile. Totale stimato = max(pluviometro, acqua della neve fresca).</p></div>
+    <div class="card"><h2>Totali per anno idrologico (ott→set)</h2>
+      <div class="chart"><canvas id="chYear"></canvas></div>
+      <p class="cap">Solo anni con almeno 300 giorni di stima: gli altri sono esclusi, non riempiti.</p></div>
+  </div>
+
+  <div class="card"><h2>Tabella per anno idrologico</h2><div class="tbl" id="tblYear"></div></div>
+
+  <div class="card"><h2>Metodo e limiti</h2>
+    <p class="cap">Dati: open data Regione Lombardia (ARPA), misure sub-orarie dal 1988, ora solare. <b>Stima (non misura):</b>
+    altezza neve oraria lisciata con mediana mobile su 5 ore (toglie rumore e picchi falsi); neve fresca = crescite di almeno 3 cm con T ≤ 2 °C
+    (valore minimo: l'assestamento durante la nevicata non si vede); densità della neve fresca da temperatura (Hedstrom &amp; Pomeroy 1998);
+    acqua equivalente = neve fresca × densità / 100. Totale = max(pluviometro, acqua da neve) per non contare due volte la stessa precipitazione.
+    Se il sensore neve è spento e la Tmedia è ≥ 5 °C si assume che non nevichi (totale = pluviometro). Giorni con meno del 90% delle ore: vuoti.</p></div>
+</main>
+<script>
+const BASE = 'https://raw.githubusercontent.com/EbbeneTriglav/dati_idro/main/dati/';
+const C = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt = (v, d=0) => v==null||!isFinite(v) ? '—' : v.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d});
+const num = s => s===''||s==null ? null : +s;
+let ROWS = [], charts = {};
+
+function parse(text){
+  const L = text.trim().split(/\r?\n/), h = L[0].split(';');
+  return L.slice(1).map(l => { const c = l.split(';'), o = {}; h.forEach((k,i)=>o[k]=c[i]??''); return o; });
+}
+function hydroYear(d){ const y=+d.slice(0,4), m=+d.slice(5,7); return m>=10 ? y+1 : y; }   // ott→set, etichetta = anno di fine
+
+function snowTest(rows){
+  const sel = rows.filter(r => num(r.hn_cm_stima)>=10 && num(r.tmean)!=null && num(r.tmean)<-2 && num(r.precip_mm)!=null);
+  if(!sel.length) return null;
+  const zero = sel.filter(r => +r.precip_mm===0).length;
+  const mmcm = sel.reduce((a,r)=>a+ +r.precip_mm,0) / sel.reduce((a,r)=>a+ +r.hn_cm_stima,0);
+  return {n:sel.length, zeroPct:100*zero/sel.length, mmcm};
+}
+
+function render(){
+  const rows = ROWS;
+  const last = rows[rows.length-1], first = rows.find(r=>r.hs_cm!==''||r.precip_mm!=='');
+  const hsLast = [...rows].reverse().find(r=>r.hs_cm!=='');
+  const yrs = {};
+  for(const r of rows){ const y=hydroYear(r.data); const o=yrs[y]??={pp:0,pt:0,swe:0,n:0,hn:0,hsmax:0};
+    if(r.ptot_mm_stima!=='' && r.precip_mm!==''){ o.pp+=+r.precip_mm; o.pt+=+r.ptot_mm_stima; o.swe+=num(r.swe_mm_stima)||0; o.hn+=num(r.hn_cm_stima)||0; o.n++; }
+    if(r.hs_cm!=='') o.hsmax=Math.max(o.hsmax,+r.hs_cm); }
+  const full = Object.entries(yrs).filter(([,o])=>o.n>=300);
+  const avg = k => full.length ? full.reduce((a,[,o])=>a+o[k],0)/full.length : null;
+  const t = snowTest(rows);
+  document.getElementById('kpis').innerHTML = [
+    ['Periodo', `${first?first.data.slice(0,4):'—'}–${last.data.slice(0,4)}`, `${rows.length.toLocaleString('it-IT')} giorni`],
+    ['Altezza neve', `${hsLast?fmt(+hsLast.hs_cm):'—'}<small> cm</small>`, hsLast?'al '+hsLast.data.split('-').reverse().join('/'):''],
+    ['Pluviometro, media annua', `${fmt(avg('pp'))}<small> mm</small>`, `${full.length} anni completi`],
+    ['Totale stimato, media annua', `${fmt(avg('pt'))}<small> mm</small>`, avg('pp')?`+${fmt(100*(avg('pt')/avg('pp')-1))}% con la neve (stima)`:''],
+    ['Neve fresca, media annua', `${fmt(avg('hn'))}<small> cm</small>`, 'stima, valore minimo'],
+  ].map(([k,v,s])=>`<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+
+  const te = document.getElementById('test');
+  te.innerHTML = !t ? '<div class="verdict">Dati non ancora sufficienti (lo storico si sta scaricando).</div>'
+    : `<div class="verdict ${t.mmcm>0.6?'ok':''}"><b>${t.n} giorni</b> con neve fresca ≥ 10 cm e Tmedia &lt; −2 °C:
+       pluviometro a 0 nel <b>${fmt(t.zeroPct)}%</b> dei casi, <b>${fmt(t.mmcm,2)} mm per cm</b> di neve fresca.<br>
+       ${t.mmcm>0.6 ? 'Il pluviometro coglie gran parte della neve (probabilmente riscaldato).'
+                    : 'Il pluviometro <b>non misura la neve</b>: in inverno serve il totale stimato.'}</div>`;
+
+  // stagioni (ott→set) per il grafico neve
+  const seasons = [...new Set(rows.filter(r=>r.hs_cm!=='').map(r=>hydroYear(r.data)))].sort((a,b)=>b-a);
+  const sel = document.getElementById('season');
+  if(!sel.options.length){ sel.innerHTML = seasons.map(y=>`<option value="${y}">${y-1}/${String(y).slice(2)}</option>`).join('');
+    sel.onchange = drawSeason; }
+  drawSeason();
+
+  // climatologia mensile
+  const mon = Array.from({length:12},()=>({pp:0,pt:0,n:0}));
+  for(const r of rows) if(r.ptot_mm_stima!=='' && r.precip_mm!==''){ const m=+r.data.slice(5,7)-1; mon[m].pp+=+r.precip_mm; mon[m].pt+=+r.ptot_mm_stima; mon[m].n++; }
+  const M = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+  draw('chMon','bar',M,[
+    {label:'Pluviometro',data:mon.map(o=>o.n?o.pp/o.n*30.44:null),backgroundColor:C('--accent')},
+    {label:'Totale stimato (pioggia + neve)',data:mon.map(o=>o.n?o.pt/o.n*30.44:null),backgroundColor:C('--snow')+'99',borderColor:C('--snow'),borderWidth:1}],'mm/mese');
+
+  draw('chYear','bar',full.map(([y])=>y),[
+    {label:'Pluviometro',data:full.map(([,o])=>o.pp),backgroundColor:C('--accent')},
+    {label:'Totale stimato',data:full.map(([,o])=>o.pt),backgroundColor:C('--snow')+'99',borderColor:C('--snow'),borderWidth:1}],'mm');
+
+  document.getElementById('tblYear').innerHTML = '<table><tr><th>Anno idrologico</th><th>Giorni con stima</th><th>Pluviometro mm</th><th>Neve fresca cm (stima)</th><th>Acqua da neve mm (stima)</th><th>Totale stimato mm</th><th>Neve max cm</th></tr>'+
+    Object.entries(yrs).sort((a,b)=>b[0]-a[0]).map(([y,o])=>`<tr${o.n<300?' style="opacity:.5" title="anno incompleto"':''}><td>${y-1}/${String(y).slice(2)}</td><td>${o.n}</td><td>${fmt(o.pp)}</td><td>${fmt(o.hn)}</td><td>${fmt(o.swe)}</td><td>${fmt(o.pt)}</td><td>${o.hsmax?fmt(o.hsmax):'—'}</td></tr>`).join('')+'</table>';
+}
+
+function drawSeason(){
+  const y = +document.getElementById('season').value;
+  const rs = ROWS.filter(r=>hydroYear(r.data)===y);
+  const labels = rs.map(r=>r.data.slice(8,10)+'/'+r.data.slice(5,7));
+  draw('chHs','bar',labels,[
+    {type:'line',label:'Altezza neve (cm)',data:rs.map(r=>num(r.hs_cm)),borderColor:C('--snow'),backgroundColor:C('--snow')+'33',fill:true,pointRadius:0,yAxisID:'y'},
+    {type:'line',label:'T media (°C)',data:rs.map(r=>num(r.tmean)),borderColor:C('--orange'),pointRadius:0,borderWidth:1,yAxisID:'y1'},
+    {label:'Neve fresca stimata (cm)',data:rs.map(r=>num(r.hn_cm_stima)),backgroundColor:C('--accent'),yAxisID:'y'}],'cm',true);
+}
+
+function draw(id,type,labels,datasets,yTitle,dual){
+  charts[id]?.destroy();
+  const grid = {color:'#1e3050'}, tick = {color:C('--muted')};
+  const scales = {x:{grid,ticks:{...tick,maxTicksLimit:14}},y:{grid,ticks:tick,title:{display:true,text:yTitle,color:C('--muted')},beginAtZero:true}};
+  if(dual) scales.y1 = {position:'right',grid:{display:false},ticks:tick,title:{display:true,text:'°C',color:C('--muted')}};
+  charts[id] = new Chart(document.getElementById(id),{type,data:{labels,datasets},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{labels:{color:C('--text'),boxWidth:12}}},scales}});
+}
+
+function initMap(){
+  const m = L.map('map',{scrollWheelZoom:false}).setView([46.43,10.32],11);
+  L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:15,attribution:'© OpenStreetMap, © OpenTopoMap'}).addTo(m);
+  const pts = [[46.38354896,10.33030201,'Val Pola RTU 004/5 · 2114 m · neve di riferimento',C('--snow')],
+               [46.45356516,10.30596404,'Oga S.Colombano · 2300 m · pluviometro Cepina',C('--accent')],
+               [46.51444775,10.31683275,'Cancano · 1948 m · neve secondaria',C('--muted')]];
+  for(const [la,lo,t,c] of pts) L.circleMarker([la,lo],{radius:8,color:c,fillColor:c,fillOpacity:.8}).bindTooltip(t).addTo(m);
+}
+
+(async()=>{
+  try{ initMap(); }catch(e){ console.warn('mappa',e); }
+  try{
+    const r = await fetch(BASE+'ValPola_giornaliero.csv?_='+Date.now());
+    if(!r.ok) throw new Error(r.status===404?'archivio non ancora creato (primo run del workflow)':'HTTP '+r.status);
+    ROWS = parse(await r.text()).filter(r=>r.data);
+    if(!ROWS.length) throw new Error('archivio vuoto');
+    document.getElementById('status').textContent = `Dati fino al ${ROWS[ROWS.length-1].data.split('-').reverse().join('/')} · fonte ARPA Lombardia (open data) · stime etichettate`;
+    render();
+  }catch(e){ document.getElementById('status').textContent = 'Dati non disponibili: '+e.message; }
+})();
+</script>
+</body>
+</html>
