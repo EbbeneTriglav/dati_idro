@@ -14004,7 +14004,7 @@ data;precip_mm;intensita_max_mmh;tmin;tmean;tmax;hs_cm;hn_cm_stima;swe_mm_stima;
 2026-05-27;;;;;;;;;;;0;0;0
 2026-05-28;;;;;;;;;;;0;0;0
 2026-05-29;;;;;;;;;;;0;0;0
-2026-05-30;0.0;0.0;8.2;14.9;21.2;;;;0.0;solo pluviometro (HS assente, Tmedia>=5);24;24;0
+2026-05-30;;;;;;;;;;;0;0;0
 2026-05-31;5.8;3.0;7.6;14.1;20.7;;;;5.8;solo pluviometro (HS assente, Tmedia>=5);24;24;0
 2026-06-01;0.4;0.2;6.6;10.4;15.4;;;;0.4;solo pluviometro (HS assente, Tmedia>=5);24;24;0
 2026-06-02;45.2;7.6;4.7;7.8;9.8;;;;45.2;solo pluviometro (HS assente, Tmedia>=5);24;24;0
@@ -14217,4 +14217,5 @@ data;precip_mm;intensita_max_mmh;tmin;tmean;tmax;hs_cm;hn_cm_stima;swe_mm_stima;
 2026-12-26;8.4;2.2;0.8;3.6;9.2;67.8;0.0;0.0;8.4;pluviometro+neve;24;24;24
 2026-12-27;1.0;0.4;-4.6;0.7;4.4;64.9;0.0;0.0;1.0;pluviometro+neve;24;24;24
 2026-12-28;3.0;1.2;-4.2;-0.5;5.9;63.2;0.0;0.0;3.0;pluviometro+neve;24;24;24
-2026-12-29;1.4;1.0;-2.5;0.3;5.9;62.5;0.0;0.0;1.4;pluviometro+neve;19;19;19
+2026-12-29;1.6;1.0;-2.5;0.2;5.9;62.6;0.0;0.0;1.6;pluviometro+neve;24;24;24
+2026-12-30;0.0;0.0;-1.6;-1.0;-0.4;62.6;0.0;0.0;0.0;pluviometro+neve;6;6;6
